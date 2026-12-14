@@ -1,0 +1,1 @@
+{"VisibilityTimeout":"1800","RedrivePolicy":"{\"deadLetterTargetArn\":\"arn:aws:sqs:eu-north-1:029404271500:clip-index-dlq\",\"maxReceiveCount\":3}"}

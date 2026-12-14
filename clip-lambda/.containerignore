@@ -1,0 +1,7 @@
+.env
+.venv
+__pycache__
+*.pyc
+.events
+test-event.json
+trust-policy.json

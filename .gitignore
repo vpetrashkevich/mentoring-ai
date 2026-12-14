@@ -1,0 +1,11 @@
+.vscode
+.venv
+.env
+clip-lambda/events
+clip-lambda/.env
+clip-lambda/trust-policy.json
+clip-lambda/aws-iam
+clip-lambda/test-event.json
+clip-lambda\queue-attributes.json
+clip-lambda\queue-redrive.json
+clip-lambda\.containerignore

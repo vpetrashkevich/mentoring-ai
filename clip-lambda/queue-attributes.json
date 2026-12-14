@@ -1,0 +1,1 @@
+{"Policy":"{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"s3.amazonaws.com\"},\"Action\":\"sqs:SendMessage\",\"Resource\":\"arn:aws:sqs:eu-north-1:029404271500:clip-index-events\",\"Condition\":{\"ArnLike\":{\"aws:SourceArn\":\"arn:aws:s3:::clip-images-mentoring-ai\"},\"StringEquals\":{\"aws:SourceAccount\":\"029404271500\"}}}]}"}
