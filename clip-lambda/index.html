@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightbox – find photos by describing them</title>
+<meta name="description" content="Describe a photo in English and get the five closest matches from the archive.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #F3F5F3;
+    --ink: #0F2A47;
+    --ink-soft: #506580;
+    --rule: #C7D1DB;
+    --slot: #E4E9E7;
+    --accent: #1F6FD6;
+    --error: #9B1C1C;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 1rem/1.5 "Bricolage Grotesque", system-ui, sans-serif;
+    font-variation-settings: "wdth" 92;
+  }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: clamp(20px, 4vw, 56px); }
+  .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
+  h1 {
+    margin: clamp(28px, 6vw, 72px) 0 clamp(24px, 4vw, 40px);
+    font-size: clamp(2.4rem, 7vw, 5.5rem);
+    font-weight: 750;
+    font-variation-settings: "wdth" 78;
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+  }
+
+  form { display: flex; align-items: flex-end; gap: 16px; max-width: 960px; border-bottom: 2px solid var(--ink); }
+  input[type="text"] {
+    flex: 1; min-width: 0;
+    padding: 8px 0 10px;
+    font: inherit; font-size: clamp(1.4rem, 3.6vw, 2.4rem); font-weight: 500;
+    color: inherit; background: none; border: 0; border-radius: 0;
+  }
+  input[type="text"]::placeholder { color: var(--ink-soft); opacity: 0.7; }
+  input[type="text"]:focus-visible { outline: none; }
+  form:has(input:focus-visible) { border-bottom-color: var(--accent); }
+  .go {
+    margin-bottom: 8px; padding: 12px 22px;
+    font: inherit; font-weight: 650; color: var(--ground);
+    background: var(--ink); border: 0; border-radius: 2px; cursor: pointer;
+  }
+  .go:disabled { opacity: 0.5; cursor: progress; }
+
+  .try { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; color: var(--ink-soft); }
+  .try button {
+    padding: 2px 0; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer;
+    text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 0.2em;
+  }
+  .try button:hover { text-decoration-color: var(--accent); }
+
+  #strip { display: flex; align-items: flex-start; gap: 14px; margin: clamp(32px, 6vw, 64px) 0 0; padding: 0; list-style: none; }
+  .frame { flex: 1 1 0; min-width: 0; }
+  .slot {
+    display: grid; place-items: center; aspect-ratio: 3 / 2;
+    font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--rule);
+    background: var(--slot); border: 1.5px dashed var(--rule);
+  }
+  .slot.pulse { animation: pulse 1.3s ease-in-out infinite; }
+  @keyframes pulse { 50% { background: var(--rule); } }
+
+  .frame a { display: block; }
+  .frame img {
+    display: block; width: 100%; height: auto; background: var(--slot);
+    opacity: 0; filter: grayscale(1) contrast(0.7) brightness(1.5);
+    transition: opacity 0.6s ease, filter 0.9s ease;
+  }
+  .frame img.on { opacity: 1; filter: none; }
+  .cap { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .rank { font-size: 1.25rem; font-weight: 800; }
+  .score { font-size: 0.9rem; color: var(--ink-soft); }
+  .bar { position: relative; height: 3px; margin-top: 6px; background: var(--rule); }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+
+  #status { min-height: 1.6em; margin: 20px 0 0; color: var(--ink-soft); }
+  #status.err { color: var(--error); }
+
+  @media (max-width: 720px) {
+    #strip { display: grid; grid-template-columns: 1fr 1fr; }
+    .frame:first-child { grid-column: 1 / -1; }
+    .frame img { aspect-ratio: 4 / 3; object-fit: cover; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slot.pulse { animation: none; }
+    .frame img { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Lightbox</div>
+  <h1>Describe a photo.<br>Get the closest five.</h1>
+
+  <form id="f" autocomplete="off">
+    <label class="sr" for="q">Describe a photo</label>
+    <input id="q" type="text" maxlength="200" placeholder="a foggy harbor at dawn" required>
+    <button id="go" class="go" type="submit">Search</button>
+  </form>
+  <p class="try">Try
+    <button type="button">a dog on a beach</button>
+    <button type="button">a red car at night</button>
+    <button type="button">snow on a mountain</button>
+  </p>
+
+  <ol id="strip" aria-label="Search results"></ol>
+  <p id="status" role="status" aria-live="polite">Queries work best in English.</p>
+</main>
+
+<script>
+  const form = document.getElementById('f');
+  const input = document.getElementById('q');
+  const go = document.getElementById('go');
+  const strip = document.getElementById('strip');
+  const statusEl = document.getElementById('status');
+  const SLOTS = 5;
+  let controller = null;
+  let slowTimer = null;
+
+  function setStatus(text, isError = false) {
+    statusEl.textContent = text;
+    statusEl.classList.toggle('err', isError);
+  }
+
+  function slots(pulse = false) {
+    strip.replaceChildren(...Array.from({ length: SLOTS }, (_, i) => {
+      const li = document.createElement('li');
+      li.className = 'frame';
+      const slot = document.createElement('div');
+      slot.className = 'slot' + (pulse ? ' pulse' : '');
+      slot.textContent = i + 1;
+      li.append(slot);
+      return li;
+    }));
+  }
+
+  function frame(result, index, query) {
+    const li = document.createElement('li');
+    li.className = 'frame';
+
+    const link = document.createElement('a');
+    link.href = result.url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    const img = new Image();
+    img.alt = `Result ${index + 1} for “${query}”`;
+    img.decoding = 'async';
+    img.onload = () => {
+      li.style.flexGrow = img.naturalWidth / img.naturalHeight; // equal row height whatever the aspect ratios
+      img.classList.add('on');
+    };
+    img.onerror = () => {
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.textContent = 'Image unavailable';
+      link.replaceWith(slot);
+    };
+    img.src = result.url;
+    link.append(img);
+
+    // shortcut: CLIP B/32 cosine scores mostly sit in 0.15–0.35; retune the band if the model changes
+    const share = Math.max(0, Math.min(1, (result.similarity - 0.15) / 0.2));
+    const cap = document.createElement('div');
+    cap.className = 'cap';
+    const rank = document.createElement('span');
+    rank.className = 'rank';
+    rank.textContent = index + 1;
+    const score = document.createElement('span');
+    score.className = 'score';
+    score.textContent = result.similarity.toFixed(3);
+    cap.append(rank, score);
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const fill = document.createElement('i');
+    fill.style.width = `${share * 100}%`;
+    bar.append(fill);
+
+    li.append(link, cap, bar);
+    return li;
+  }
+
+  function render(query, results, ms, source) {
+    const via = source === 'bedrock' ? ' Checked by Bedrock (Nova Lite) because the index match was weak.' : ' Source: vector index.';
+    if (!results.length) {
+      slots();
+      setStatus('No photos matched. Try different words.' + via);
+      return;
+    }
+    strip.replaceChildren(...results.slice(0, SLOTS).map((r, i) => frame(r, i, query)));
+    setStatus(`Showing ${Math.min(results.length, SLOTS)} results for “${query}” in ${(ms / 1000).toFixed(1)} s.${via}`);
+  }
+
+  async function search(query) {
+    controller?.abort();
+    const mine = controller = new AbortController();
+    clearTimeout(slowTimer);
+    go.disabled = true;
+    setStatus('Searching…');
+    slots(true);
+    slowTimer = setTimeout(
+      () => setStatus('Still searching. The first search after a pause can take up to 30 seconds.'), 4000);
+    const started = performance.now();
+    try {
+      const res = await fetch(location.pathname, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+        signal: mine.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Search failed (error ${res.status}). Try again.`);
+      render(query, data.results || [], performance.now() - started, data.source);
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      slots();
+      setStatus(err.message || 'Search failed. Check your connection and try again.', true);
+    } finally {
+      if (controller === mine) {
+        clearTimeout(slowTimer);
+        go.disabled = false;
+      }
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const query = input.value.trim();
+    if (query) search(query);
+  });
+  document.querySelectorAll('.try button').forEach((button) => {
+    button.addEventListener('click', () => {
+      input.value = button.textContent;
+      search(button.textContent);
+    });
+  });
+
+  slots();
+  if (matchMedia('(pointer: fine)').matches) input.focus();
+</script>
+</body>
+</html>

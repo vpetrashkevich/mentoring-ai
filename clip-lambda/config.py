@@ -23,6 +23,11 @@ VECTOR_BUCKET = os.environ.get("VECTOR_BUCKET", "")
 VECTOR_INDEX = os.environ.get("VECTOR_INDEX", "")
 BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "16"))
 
+CONFIDENCE_MIN = float(os.environ.get("CONFIDENCE_MIN", "0.27"))
+FALLBACK_MODEL_ID = os.environ.get("FALLBACK_MODEL_ID", "")   # empty = fallback off (base amazon.nova-lite-v1:0)
+FALLBACK_CANDIDATES = int(os.environ.get("FALLBACK_CANDIDATES", "6"))
+BEDROCK_REGION = os.environ.get("BEDROCK_REGION") or os.environ.get("AWS_REGION")
+
 MAX_VECTORS_PER_CALL = 500
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif")
 

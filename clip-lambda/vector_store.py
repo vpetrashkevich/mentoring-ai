@@ -27,6 +27,7 @@ def existing_keys() -> set[str]:
         keys.update(vector["key"] for vector in page.get("vectors", []))
     return keys
 
+
 def query(vector: list[float], top_k: int = 5) -> list[dict]:
     response = _client.query_vectors(
         **_index,

@@ -29,7 +29,7 @@ RUN HF_HOME=/tmp/hf python /tmp/collect_model.py && \
 ENV HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1
 
-COPY app.py config.py clip_encoder.py image_store.py indexer.py vector_store.py ${LAMBDA_TASK_ROOT}/
+COPY app.py config.py clip_encoder.py image_store.py indexer.py vector_store.py index.html fallback.py ${LAMBDA_TASK_ROOT}/
 
 CMD ["app.lambda_handler"]
 

@@ -1,56 +1,56 @@
-"""AWS Lambda: поиск картинок по текстовому запросу (CLIP).
+"""AWS Lambda: поиск картинок по текстовому запросу (CLIP + S3 Vectors).
 
-Шаг 2: логика прежняя (перебор всех картинок), но через общие модули.
-На шаге 4 rank_images заменится запросом в S3 Vectors.
+GET отдаёт страницу, POST {"query": "..."} возвращает TOP_K картинок.
+Если индекс не уверен в ответе, кандидатов проверяет Bedrock (fallback.py).
 """
 
 import json
 import logging
+from pathlib import Path
 from typing import Any
 
+import boto3
+from botocore.config import Config
 
 import clip_encoder
 import config
-import image_store
+import fallback
 import vector_store
 
 logger = logging.getLogger()
 logger.setLevel(config.LOG_LEVEL)
 
-# --- Холодный старт: проверяем конфигурацию и загружаем модели один раз ---
-config.require("BUCKET_NAME", "VECTOR_INDEX")
+# --- Холодный старт: проверяем конфигурацию и загружаем модель один раз ---
+config.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX")
 clip_encoder.warm_up_text()
 
+PAGE = (Path(__file__).parent / "index.html").read_text(encoding="utf-8")
+_s3 = boto3.client("s3", config=Config(signature_version="s3v4"))
 
 
 def lambda_handler(event: dict, context: Any) -> dict:
-    """Принимает {"query": "..."} и возвращает TOP_K самых похожих картинок."""
+    if event.get("requestContext", {}).get("http", {}).get("method") == "GET":
+        return {"statusCode": 200, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": PAGE}
+
     try:
         query = parse_query(event)
     except ValueError as exc:
         return response(400, {"error": str(exc)})
 
     try:
-        # image_keys = list(image_store.list_image_keys(config.BUCKET_NAME, config.S3_PREFIX))
-        # if not image_keys:
-        #     return response(404, {"error": f"No images in s3://{config.BUCKET_NAME}/{config.S3_PREFIX}"})
-
-        # logger.info("Ranking %d images for query %r", len(image_keys), query)
-        query_vector = clip_encoder.embed_text(query)
-        
-        # results = sorted(
-        #     vector_store.query(query_vector, config.TOP_K), 
-        #     key=lambda r: r["similarity"], 
-        #     reverse=True)
-        results = vector_store.query(query_vector, config.TOP_K)
-        return response(200, {"query": query, "results": results})
+        results, source, confident = search(query)
     except Exception:
         logger.exception("Failed to process query %r", query)
         return response(500, {"error": "Internal server error"})
 
+    for result in results:
+        result["url"] = presign(result["image"])
+    logger.info("query=%r source=%s results=%s", query, source, [r["image"] for r in results])
+    return response(200, {"query": query, "results": results, "source": source, "low_confidence": not confident})
+
 
 def parse_query(event: dict) -> str:
-    """Достаёт query из event: body строкой (API Gateway), dict или прямой вызов."""
+    """Достаёт query из event: body строкой (Function URL / API Gateway), dict или прямой вызов."""
     body = event.get("body", event) or {}
     if isinstance(body, str):
         body = json.loads(body)  # JSONDecodeError наследуется от ValueError
@@ -58,26 +58,33 @@ def parse_query(event: dict) -> str:
     query = str(body.get("query", "")).strip()
     if not query:
         raise ValueError("Field 'query' is required")
+    if len(query) > 200:
+        raise ValueError("Query is too long")
     return query
 
 
-def rank_images(query: str) -> list[dict]:
-    """Считает близость каждой картинки к запросу и сортирует по убыванию."""
-    query_vector = clip_encoder.embed_text(query)
+def search(query: str) -> tuple[list[dict], str, bool]:
+    """Возвращает (результаты, источник "index" | "bedrock", уверен ли индекс)."""
+    use_fallback = bool(config.FALLBACK_MODEL_ID)
+    top_k = max(config.TOP_K, config.FALLBACK_CANDIDATES) if use_fallback else config.TOP_K
+    results = vector_store.query(clip_encoder.embed_text(query), top_k)
 
-    results = vector_store.query(query_vector, 5)
-    # for batch_number, key_batch in enumerate(batched(image_keys, config.BATCH_SIZE), start=1):
-    #     keys, images = image_store.load_images(config.BUCKET_NAME, key_batch)
-    #     for key, image_vector in zip(keys, clip_encoder.embed_images(images)):
-    #         results.append({"image": key, "similarity": dot(query_vector, image_vector)})
-    #     logger.info("Processed batch %d (%d images so far)", batch_number, len(results))
+    confident = bool(results) and results[0]["similarity"] >= config.CONFIDENCE_MIN
+    source = "index"
+    if not confident and use_fallback:
+        try:
+            candidates = results[: config.FALLBACK_CANDIDATES]
+            by_key = {r["image"]: r for r in candidates}
+            results = [by_key[key] for key in fallback.verify(query, candidates)]
+            source = "bedrock"
+        except Exception:
+            logger.exception("Bedrock fallback failed, returning the index results")
+    return results[: config.TOP_K], source, confident
 
-    return sorted(results, key=lambda r: r["similarity"], reverse=True)
 
-
-def dot(a: list[float], b: list[float]) -> float:
-    """Скалярное произведение. Для нормализованных векторов это косинусная близость."""
-    return sum(x * y for x, y in zip(a, b))
+def presign(key: str) -> str:
+    return _s3.generate_presigned_url(
+        "get_object", Params={"Bucket": config.BUCKET_NAME, "Key": key}, ExpiresIn=900)
 
 
 def response(status_code: int, body: dict) -> dict:
