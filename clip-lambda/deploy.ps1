@@ -45,7 +45,14 @@ Step "Building $image (tag $stamp)"
 Run { podman build --platform linux/amd64 -t "${image}:$stamp" -t "${image}:latest" . }
 
 Step "Pushing to ECR"
-Run { aws ecr get-login-password --region $Region | podman login --username AWS --password-stdin $registry }
+# Windows PowerShell 5.1 adds CR LF to piped text and podman takes it as part of the password, so send the token from a file.
+$tokenFile = Join-Path $env:TEMP "ecr-token.txt"
+try {
+    Run -Attempts 3 {
+        aws ecr get-login-password --region $Region | Set-Content -NoNewline -Encoding ascii $tokenFile
+        if ($LASTEXITCODE -eq 0) { cmd /c "podman login --username AWS --password-stdin $registry < `"$tokenFile`"" }
+    }
+} finally { Remove-Item -Force $tokenFile -ErrorAction SilentlyContinue }
 Run -Attempts 3 { podman push "${image}:$stamp" }
 Run -Attempts 3 { podman push "${image}:latest" }
 
@@ -72,10 +79,11 @@ if ($LASTEXITCODE -ne 0 -or -not $url) {
         # The first request after a deploy is a cold start and can take up to 30 s.
         $page = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 120
         if ($page.Content -notmatch "Lightbox") { throw "GET $url did not return the page" }
-        $body = @{ query = "photo of a bus" } | ConvertTo-Json -Compress
+        # A landmark query that the index is sure about (top-1 about 0.31): the Bedrock fallback must stay out of it.
+        $body = @{ query = "a photo of a castle" } | ConvertTo-Json -Compress
         $found = Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType "application/json" -TimeoutSec 120
         $count = @($found.results).Count
-        if ($count -ne 5) { throw "Search returned $count results, expected 5" }
+        if ($count -ne 5 -or $found.source -ne "index") { throw "Search returned $count results from '$($found.source)', expected 5 from 'index'" }
     } catch {
         Write-Error "Deployed, but the smoke test failed: $_"
         exit 1

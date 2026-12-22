@@ -1,0 +1,1346 @@
+[
+  {
+    "id": "q01",
+    "query": "a photo of a church building",
+    "kind": "type",
+    "note": "type: church building",
+    "reviewed": true,
+    "judged": [
+      "2/002aaeaa2376ae56.jpg",
+      "5/005d3a44cd0531f3.jpg",
+      "2/00255d78bf2759cd.jpg",
+      "1/001cf8f12bc7ac0d.jpg",
+      "2/0020ef18fb7f473a.jpg",
+      "5/00594f68b35feed8.jpg",
+      "5/0059c0beaff39eee.jpg",
+      "1/00169d4d3de711fa.jpg",
+      "5/005f7c0661f098b1.jpg",
+      "5/005286d56344cb17.jpg"
+    ],
+    "relevant": [
+      "2/00255d78bf2759cd.jpg",
+      "1/001cf8f12bc7ac0d.jpg",
+      "1/00169d4d3de711fa.jpg",
+      "5/005f7c0661f098b1.jpg",
+      "5/005286d56344cb17.jpg",
+      "2/002aaeaa2376ae56.jpg",
+      "2/0020ef18fb7f473a.jpg",
+      "5/0059c0beaff39eee.jpg"
+    ],
+    "dataset_relevant": 239
+  },
+  {
+    "id": "q02",
+    "query": "a photo of a castle",
+    "kind": "type",
+    "note": "type: castle",
+    "reviewed": true,
+    "judged": [
+      "1/00109e24e45b61ca.jpg",
+      "5/0059b34809003e81.jpg",
+      "2/0025284cf5ebabae.jpg",
+      "1/001055d7be53b44a.jpg",
+      "2/002e114c818ce64c.jpg",
+      "1/001bc65138339923.jpg",
+      "5/005cd8ac6f17cd92.jpg",
+      "5/005f0c80c9c942bd.jpg",
+      "1/00184e8733c405f6.jpg",
+      "1/0013dc7be27a761e.jpg"
+    ],
+    "relevant": [
+      "2/0025284cf5ebabae.jpg",
+      "5/005f0c80c9c942bd.jpg",
+      "1/00184e8733c405f6.jpg",
+      "1/00109e24e45b61ca.jpg",
+      "5/0059b34809003e81.jpg",
+      "1/0013dc7be27a761e.jpg",
+      "5/005cd8ac6f17cd92.jpg",
+      "1/001bc65138339923.jpg",
+      "1/001055d7be53b44a.jpg"
+    ],
+    "dataset_relevant": 79
+  },
+  {
+    "id": "q03",
+    "query": "a photo of a museum",
+    "kind": "type",
+    "note": "type: museum",
+    "reviewed": true,
+    "judged": [
+      "1/001b45d4039b677a.jpg",
+      "1/001eb7808be4d527.jpg",
+      "5/005a9110d7ae559d.jpg",
+      "2/0026d6aab9d20c78.jpg",
+      "2/002c5e6635ec424f.jpg",
+      "1/001e3be7e57f710c.jpg",
+      "2/002da105bdf00836.jpg",
+      "2/002eb7ef3b7bfa9d.jpg",
+      "2/0021bef076023302.jpg",
+      "1/00123667b0cd724b.jpg"
+    ],
+    "relevant": [
+      "1/001b45d4039b677a.jpg",
+      "2/0026d6aab9d20c78.jpg",
+      "1/001e3be7e57f710c.jpg",
+      "2/002da105bdf00836.jpg",
+      "2/002eb7ef3b7bfa9d.jpg",
+      "2/0021bef076023302.jpg"
+    ],
+    "dataset_relevant": 70
+  },
+  {
+    "id": "q04",
+    "query": "a photo of a mountain",
+    "kind": "type",
+    "note": "type: mountain",
+    "reviewed": true,
+    "judged": [
+      "2/002ea401e45aeb25.jpg",
+      "5/005f96df8c157368.jpg",
+      "1/001574f21efb4d85.jpg",
+      "2/002a23fd3a9e2216.jpg",
+      "1/0014f25921477632.jpg",
+      "1/00118204209ce315.jpg",
+      "2/00259969848b3c22.jpg",
+      "1/001e2841bc9ae611.jpg",
+      "5/005b00066dc940be.jpg",
+      "2/0021503755b7b6fd.jpg"
+    ],
+    "relevant": [
+      "1/001574f21efb4d85.jpg",
+      "1/0014f25921477632.jpg",
+      "1/00118204209ce315.jpg",
+      "2/002ea401e45aeb25.jpg",
+      "5/005f96df8c157368.jpg",
+      "2/002a23fd3a9e2216.jpg",
+      "2/00259969848b3c22.jpg",
+      "1/001e2841bc9ae611.jpg",
+      "5/005b00066dc940be.jpg",
+      "2/0021503755b7b6fd.jpg"
+    ],
+    "dataset_relevant": 62
+  },
+  {
+    "id": "q05",
+    "query": "a photo of a lake",
+    "kind": "type",
+    "note": "type: lake",
+    "reviewed": true,
+    "judged": [
+      "2/002d022dd6eff825.jpg",
+      "1/001bce61479cdc57.jpg",
+      "5/005060b898937fbd.jpg",
+      "1/001774d252aaeffe.jpg",
+      "2/002d6e5603b695a1.jpg",
+      "1/001051e1769d7d79.jpg",
+      "1/001087b0403a3bb6.jpg",
+      "1/001902f5936617ec.jpg",
+      "5/005bc11dd05203e9.jpg",
+      "2/0026605261bbb3a1.jpg"
+    ],
+    "relevant": [
+      "2/002d022dd6eff825.jpg",
+      "5/005060b898937fbd.jpg",
+      "1/001774d252aaeffe.jpg",
+      "2/002d6e5603b695a1.jpg",
+      "5/005bc11dd05203e9.jpg",
+      "1/001087b0403a3bb6.jpg",
+      "1/001051e1769d7d79.jpg",
+      "2/0026605261bbb3a1.jpg"
+    ],
+    "dataset_relevant": 48
+  },
+  {
+    "id": "q06",
+    "query": "a photo of a park",
+    "kind": "type",
+    "note": "type: park",
+    "reviewed": true,
+    "judged": [
+      "5/005b037ac7760684.jpg",
+      "1/001a333af4e3e6f1.jpg",
+      "5/005f2653203510ac.jpg",
+      "1/00148c8a12361a75.jpg",
+      "5/0058960046937f52.jpg",
+      "5/005e44b0050a4df0.jpg",
+      "2/002bafdeaca9df3e.jpg",
+      "2/002ec79a813afa0c.jpg",
+      "1/0015a397abd52708.jpg",
+      "2/00210c8388d4453a.jpg"
+    ],
+    "relevant": [
+      "5/005b037ac7760684.jpg",
+      "2/002bafdeaca9df3e.jpg",
+      "2/00210c8388d4453a.jpg",
+      "5/005e44b0050a4df0.jpg",
+      "5/005f2653203510ac.jpg",
+      "1/00148c8a12361a75.jpg",
+      "5/0058960046937f52.jpg",
+      "2/002ec79a813afa0c.jpg",
+      "1/0015a397abd52708.jpg",
+      "1/001a333af4e3e6f1.jpg"
+    ],
+    "dataset_relevant": 42
+  },
+  {
+    "id": "q07",
+    "query": "a photo of a botanical garden",
+    "kind": "type",
+    "note": "type: botanical garden",
+    "reviewed": true,
+    "judged": [
+      "5/005f2653203510ac.jpg",
+      "1/001a333af4e3e6f1.jpg",
+      "1/001160e0f1b53207.jpg",
+      "5/005bd7a514a305a4.jpg",
+      "2/0029b2c7f07ef257.jpg",
+      "1/001212efac5ec39e.jpg",
+      "1/001654acf394792b.jpg",
+      "1/0015a397abd52708.jpg",
+      "5/0053c636328d4ee7.jpg",
+      "5/005638f875e5a44e.jpg"
+    ],
+    "relevant": [
+      "1/001a333af4e3e6f1.jpg",
+      "2/0029b2c7f07ef257.jpg",
+      "1/001212efac5ec39e.jpg",
+      "5/0053c636328d4ee7.jpg",
+      "1/001654acf394792b.jpg",
+      "5/005bd7a514a305a4.jpg",
+      "5/005638f875e5a44e.jpg"
+    ],
+    "dataset_relevant": 32
+  },
+  {
+    "id": "q08",
+    "query": "a photo of a cemetery",
+    "kind": "type",
+    "note": "type: cemetery",
+    "reviewed": true,
+    "judged": [
+      "2/00202f132d901824.jpg",
+      "2/0026b79f6d656de6.jpg",
+      "1/001cac8478bad0d5.jpg",
+      "5/0054de9d29fdc0c2.jpg",
+      "2/00293e1239870a57.jpg",
+      "5/005af542281ae59d.jpg",
+      "1/0010bc431b7cb8eb.jpg",
+      "2/0026011a488fd99e.jpg",
+      "5/0057b57842610dce.jpg",
+      "5/00586447b046e0b9.jpg"
+    ],
+    "relevant": [
+      "2/00293e1239870a57.jpg",
+      "5/00586447b046e0b9.jpg",
+      "2/00202f132d901824.jpg",
+      "2/0026b79f6d656de6.jpg",
+      "1/001cac8478bad0d5.jpg",
+      "1/0010bc431b7cb8eb.jpg",
+      "5/005af542281ae59d.jpg",
+      "2/0026011a488fd99e.jpg",
+      "5/0057b57842610dce.jpg",
+      "5/0054de9d29fdc0c2.jpg"
+    ],
+    "dataset_relevant": 32
+  },
+  {
+    "id": "q09",
+    "query": "a photo of an island",
+    "kind": "type",
+    "note": "type: island",
+    "reviewed": true,
+    "judged": [
+      "2/00285b254896af32.jpg",
+      "1/001063e68e563665.jpg",
+      "2/0028945b8ddb432d.jpg",
+      "2/002a517bcfe88d47.jpg",
+      "5/0051389dfebcc644.jpg",
+      "1/001d685511497581.jpg",
+      "1/001a0592a070e3cb.jpg",
+      "1/001ba728b585cc5c.jpg",
+      "2/0028f7b88317112e.jpg",
+      "5/005c25fef04e558e.jpg"
+    ],
+    "relevant": [
+      "2/0028945b8ddb432d.jpg",
+      "1/001a0592a070e3cb.jpg",
+      "2/0028f7b88317112e.jpg",
+      "5/005c25fef04e558e.jpg",
+      "1/001d685511497581.jpg",
+      "2/002a517bcfe88d47.jpg"
+    ],
+    "dataset_relevant": 30
+  },
+  {
+    "id": "q10",
+    "query": "a photo of an archaeological site",
+    "kind": "type",
+    "note": "type: archaeological site",
+    "reviewed": true,
+    "judged": [
+      "1/001e289a6aecd023.jpg",
+      "1/0019eb5837c10524.jpg",
+      "1/0018b391e14cf191.jpg",
+      "2/002a6832eae993c5.jpg",
+      "5/005977e053f6e5f6.jpg",
+      "2/0024f9f62fd18c71.jpg",
+      "5/005f5899c878229e.jpg",
+      "2/002716c73cb111ef.jpg",
+      "2/0022e252122d995f.jpg",
+      "5/00567797feb21f16.jpg"
+    ],
+    "relevant": [
+      "1/001e289a6aecd023.jpg",
+      "2/0022e252122d995f.jpg",
+      "2/002a6832eae993c5.jpg",
+      "5/00567797feb21f16.jpg",
+      "2/002716c73cb111ef.jpg",
+      "1/0018b391e14cf191.jpg"
+    ],
+    "dataset_relevant": 27
+  },
+  {
+    "id": "q11",
+    "query": "a photo of a monastery",
+    "kind": "type",
+    "note": "type: monastery",
+    "reviewed": true,
+    "judged": [
+      "2/00257bc29f843a29.jpg",
+      "2/002ed6f53fb591c2.jpg",
+      "5/0051ee7f3632597c.jpg",
+      "2/002808ba09a76162.jpg",
+      "5/005933d13eec6139.jpg",
+      "5/0050c4cb64b7bf03.jpg",
+      "1/001547406384e46d.jpg",
+      "2/002604b08e7d9169.jpg",
+      "5/0051c9fd85bbb2ba.jpg",
+      "5/00541b47a7c7e72a.jpg"
+    ],
+    "relevant": [
+      "2/002604b08e7d9169.jpg",
+      "2/00257bc29f843a29.jpg",
+      "5/0051ee7f3632597c.jpg",
+      "5/005933d13eec6139.jpg",
+      "5/0051c9fd85bbb2ba.jpg"
+    ],
+    "dataset_relevant": 26
+  },
+  {
+    "id": "q12",
+    "query": "a photo of a mountain range",
+    "kind": "type",
+    "note": "type: mountain range",
+    "reviewed": true,
+    "judged": [
+      "1/00118204209ce315.jpg",
+      "1/0014f25921477632.jpg",
+      "1/001bac89e7e89ab5.jpg",
+      "2/00259969848b3c22.jpg",
+      "1/001052e3d6610aa4.jpg",
+      "5/005c0245de5748ce.jpg",
+      "5/0051df3e081a4826.jpg",
+      "2/002ea401e45aeb25.jpg",
+      "5/0056c53dc851c7cb.jpg",
+      "1/001e2841bc9ae611.jpg"
+    ],
+    "relevant": [
+      "1/00118204209ce315.jpg",
+      "5/005c0245de5748ce.jpg",
+      "5/0056c53dc851c7cb.jpg",
+      "1/001e2841bc9ae611.jpg",
+      "2/00259969848b3c22.jpg",
+      "5/0051df3e081a4826.jpg",
+      "1/001bac89e7e89ab5.jpg",
+      "1/001052e3d6610aa4.jpg"
+    ],
+    "dataset_relevant": 23
+  },
+  {
+    "id": "q13",
+    "query": "a photo of a palace",
+    "kind": "type",
+    "note": "type: palace",
+    "reviewed": true,
+    "judged": [
+      "2/002bcfc77cb7a52b.jpg",
+      "5/005a2a824070c54b.jpg",
+      "1/001aba25c756b0f5.jpg",
+      "5/005b58e1c271a3de.jpg",
+      "1/001c353bae081b2c.jpg",
+      "2/002610a16719b7ab.jpg",
+      "1/0010e04da8abee9b.jpg",
+      "1/001b2bd1a0be0463.jpg",
+      "5/005e96b69cbd58eb.jpg",
+      "5/005c98f3a2174648.jpg"
+    ],
+    "relevant": [
+      "2/002610a16719b7ab.jpg",
+      "5/005e96b69cbd58eb.jpg",
+      "2/002bcfc77cb7a52b.jpg",
+      "5/005a2a824070c54b.jpg",
+      "5/005b58e1c271a3de.jpg",
+      "5/005c98f3a2174648.jpg"
+    ],
+    "dataset_relevant": 23
+  },
+  {
+    "id": "q14",
+    "query": "a photo of an art museum",
+    "kind": "type",
+    "note": "type: art museum",
+    "reviewed": true,
+    "judged": [
+      "1/0013da3d1636d69f.jpg",
+      "1/001e3be7e57f710c.jpg",
+      "1/001414a63c8cedd3.jpg",
+      "5/00584d9a7ada5495.jpg",
+      "2/0026d6aab9d20c78.jpg",
+      "2/00227cb86bfb8484.jpg",
+      "2/002da105bdf00836.jpg",
+      "2/002eb7ef3b7bfa9d.jpg",
+      "2/002c5e6635ec424f.jpg",
+      "5/005a9110d7ae559d.jpg"
+    ],
+    "relevant": [
+      "1/001e3be7e57f710c.jpg",
+      "2/0026d6aab9d20c78.jpg",
+      "2/002eb7ef3b7bfa9d.jpg",
+      "2/002c5e6635ec424f.jpg"
+    ],
+    "dataset_relevant": 22
+  },
+  {
+    "id": "q15",
+    "query": "a photo of a square",
+    "kind": "type",
+    "note": "type: square",
+    "reviewed": true,
+    "judged": [
+      "5/0050a60bc8f354cb.jpg",
+      "2/00265c26982bda8c.jpg",
+      "1/00196adb56c19227.jpg",
+      "5/0059ca6b6490c308.jpg",
+      "5/005bd7a514a305a4.jpg",
+      "1/001f1e20eba703d6.jpg",
+      "2/0028c19ef82a12ad.jpg",
+      "5/005fa8c9abfafd44.jpg",
+      "1/001897a395df106d.jpg",
+      "1/00144606055f4b63.jpg"
+    ],
+    "relevant": [
+      "1/00196adb56c19227.jpg",
+      "1/001f1e20eba703d6.jpg",
+      "2/0028c19ef82a12ad.jpg",
+      "2/00265c26982bda8c.jpg"
+    ],
+    "dataset_relevant": 22
+  },
+  {
+    "id": "q16",
+    "query": "a photo of a fort",
+    "kind": "type",
+    "note": "type: fort",
+    "reviewed": true,
+    "judged": [
+      "1/0019eb5837c10524.jpg",
+      "5/005f28c353234c89.jpg",
+      "2/002e0579e8d08dfb.jpg",
+      "1/001100559fd38d58.jpg",
+      "2/002fcff4a848514d.jpg",
+      "5/00558b3d7eaf9e4f.jpg",
+      "1/00142e34a4403cac.jpg",
+      "5/0051221bb9c87642.jpg",
+      "2/0020a6ea24c6de43.jpg",
+      "2/002d4dc5b83206ab.jpg"
+    ],
+    "relevant": [
+      "5/005f28c353234c89.jpg",
+      "1/00142e34a4403cac.jpg",
+      "1/001100559fd38d58.jpg",
+      "2/002fcff4a848514d.jpg",
+      "2/002d4dc5b83206ab.jpg",
+      "2/002e0579e8d08dfb.jpg"
+    ],
+    "dataset_relevant": 21
+  },
+  {
+    "id": "q17",
+    "query": "a photo of a parish church",
+    "kind": "type",
+    "note": "type: parish church",
+    "reviewed": true,
+    "judged": [
+      "2/002aaeaa2376ae56.jpg",
+      "2/0029dfd37f9bccc2.jpg",
+      "5/005286d56344cb17.jpg",
+      "5/005bf9f25b70b14b.jpg",
+      "5/00515bc33a322ecd.jpg",
+      "2/00268eb4933f9f20.jpg",
+      "5/00525b1f3d206dd6.jpg",
+      "5/005b35f122ce8c7c.jpg",
+      "1/001390a994e02182.jpg",
+      "1/001be437b8660f81.jpg"
+    ],
+    "relevant": [
+      "2/002aaeaa2376ae56.jpg",
+      "5/005286d56344cb17.jpg",
+      "5/00525b1f3d206dd6.jpg",
+      "1/001be437b8660f81.jpg",
+      "2/0029dfd37f9bccc2.jpg"
+    ],
+    "dataset_relevant": 19
+  },
+  {
+    "id": "q18",
+    "query": "a photo of a cathedral",
+    "kind": "type",
+    "note": "type: cathedral",
+    "reviewed": true,
+    "judged": [
+      "1/0013f7ba67e612b8.jpg",
+      "1/0013b6622d38c229.jpg",
+      "5/0052de077d74e50f.jpg",
+      "5/005e4766599ef6c7.jpg",
+      "5/0055f192375f4c8a.jpg",
+      "5/0059813d1eab2297.jpg",
+      "1/0014c30ade7899db.jpg",
+      "5/005aafade05f9b40.jpg",
+      "5/00567da280c0806d.jpg",
+      "1/0017a435c62b31bc.jpg"
+    ],
+    "relevant": [
+      "5/00567da280c0806d.jpg",
+      "1/0013f7ba67e612b8.jpg",
+      "1/0013b6622d38c229.jpg",
+      "5/0052de077d74e50f.jpg",
+      "5/005e4766599ef6c7.jpg",
+      "5/0055f192375f4c8a.jpg",
+      "1/0017a435c62b31bc.jpg",
+      "1/0014c30ade7899db.jpg",
+      "5/005aafade05f9b40.jpg",
+      "5/0059813d1eab2297.jpg"
+    ],
+    "dataset_relevant": 18
+  },
+  {
+    "id": "q19",
+    "query": "a photo of a national park",
+    "kind": "type",
+    "note": "type: national park",
+    "reviewed": true,
+    "judged": [
+      "2/002e44e57e500e7f.jpg",
+      "5/0058837a4f0743b5.jpg",
+      "5/00554ffa5a723519.jpg",
+      "1/0015eaa6c30b7e86.jpg",
+      "1/001bac89e7e89ab5.jpg",
+      "5/005b00066dc940be.jpg",
+      "5/00545ba88ef5d2a0.jpg",
+      "5/0051df3e081a4826.jpg",
+      "5/0052e66321045dc4.jpg",
+      "1/001b399ba402f4f3.jpg"
+    ],
+    "relevant": [
+      "1/001b399ba402f4f3.jpg",
+      "1/001bac89e7e89ab5.jpg",
+      "1/0015eaa6c30b7e86.jpg",
+      "5/0052e66321045dc4.jpg",
+      "5/0058837a4f0743b5.jpg",
+      "2/002e44e57e500e7f.jpg",
+      "5/005b00066dc940be.jpg",
+      "5/0051df3e081a4826.jpg",
+      "5/00554ffa5a723519.jpg",
+      "5/00545ba88ef5d2a0.jpg"
+    ],
+    "dataset_relevant": 18
+  },
+  {
+    "id": "q20",
+    "query": "a photo of an architectural structure",
+    "kind": "type",
+    "note": "type: architectural structure",
+    "reviewed": true,
+    "judged": [
+      "2/00281b5ed4890f8b.jpg",
+      "1/00144606055f4b63.jpg",
+      "1/001652736919b0da.jpg",
+      "2/002e2c1d32d3b449.jpg",
+      "1/001ea1ac43909e22.jpg",
+      "5/0058e8a6446f3cd6.jpg",
+      "2/002bfacaad4d197a.jpg",
+      "1/001aba25c756b0f5.jpg",
+      "1/0016f304f6fc494a.jpg",
+      "5/00590206a922ae34.jpg"
+    ],
+    "relevant": [
+      "1/001652736919b0da.jpg",
+      "2/00281b5ed4890f8b.jpg",
+      "1/00144606055f4b63.jpg",
+      "1/001aba25c756b0f5.jpg",
+      "2/002bfacaad4d197a.jpg",
+      "5/0058e8a6446f3cd6.jpg",
+      "1/0016f304f6fc494a.jpg",
+      "2/002e2c1d32d3b449.jpg",
+      "1/001ea1ac43909e22.jpg",
+      "5/00590206a922ae34.jpg"
+    ],
+    "dataset_relevant": 17
+  },
+  {
+    "id": "q21",
+    "query": "a photo of a river",
+    "kind": "type",
+    "note": "type: river",
+    "reviewed": true,
+    "judged": [
+      "2/002dcfd7be4aa263.jpg",
+      "1/001d9173f7e2460b.jpg",
+      "5/0050901d50a1adf7.jpg",
+      "2/0025ec1d3c92dd8f.jpg",
+      "2/002eb60733f38829.jpg",
+      "1/001cc1d955e4f5ac.jpg",
+      "5/0058c0b5f1ad066c.jpg",
+      "5/00590264af61a233.jpg",
+      "1/001db35b204ea61d.jpg",
+      "2/00209fe4c2238911.jpg"
+    ],
+    "relevant": [
+      "1/001cc1d955e4f5ac.jpg",
+      "2/002dcfd7be4aa263.jpg",
+      "1/001d9173f7e2460b.jpg",
+      "5/0050901d50a1adf7.jpg",
+      "2/0025ec1d3c92dd8f.jpg",
+      "5/00590264af61a233.jpg",
+      "5/0058c0b5f1ad066c.jpg",
+      "2/00209fe4c2238911.jpg",
+      "2/002eb60733f38829.jpg",
+      "1/001db35b204ea61d.jpg"
+    ],
+    "dataset_relevant": 17
+  },
+  {
+    "id": "q22",
+    "query": "a photo of a lighthouse",
+    "kind": "type",
+    "note": "type: lighthouse",
+    "reviewed": true,
+    "judged": [
+      "5/005c1228d36cc2ad.jpg",
+      "1/0019928149da6d76.jpg",
+      "5/005c25fef04e558e.jpg",
+      "5/0054c25cac45e4e8.jpg",
+      "2/0020f6e1ce7ccea7.jpg",
+      "5/005007228148ec43.jpg",
+      "5/00508384cce852ba.jpg",
+      "5/0054eb00f6df2623.jpg",
+      "1/0013e411f114adfb.jpg",
+      "2/002b46d93836f9d9.jpg"
+    ],
+    "relevant": [
+      "5/005c1228d36cc2ad.jpg",
+      "1/0019928149da6d76.jpg",
+      "5/0054c25cac45e4e8.jpg",
+      "2/0020f6e1ce7ccea7.jpg",
+      "5/005007228148ec43.jpg",
+      "5/00508384cce852ba.jpg",
+      "5/0054eb00f6df2623.jpg",
+      "1/0013e411f114adfb.jpg",
+      "5/005c25fef04e558e.jpg"
+    ],
+    "dataset_relevant": 16
+  },
+  {
+    "id": "q23",
+    "query": "a photo of a skyscraper",
+    "kind": "type",
+    "note": "type: skyscraper",
+    "reviewed": true,
+    "judged": [
+      "1/0013098153b90239.jpg",
+      "5/00502d9188ae89ff.jpg",
+      "1/001747c6906e1a29.jpg",
+      "1/0010e4be63bf29bf.jpg",
+      "1/00161a684d8daf26.jpg",
+      "2/002fa79396c8f618.jpg",
+      "5/005866205e5a834f.jpg",
+      "1/00153a98432bb10e.jpg",
+      "1/001cb9c19aa7b3ab.jpg",
+      "1/00154ea961f08b10.jpg"
+    ],
+    "relevant": [
+      "1/001747c6906e1a29.jpg",
+      "1/00161a684d8daf26.jpg",
+      "2/002fa79396c8f618.jpg",
+      "1/00153a98432bb10e.jpg",
+      "1/001cb9c19aa7b3ab.jpg",
+      "5/005866205e5a834f.jpg",
+      "1/0010e4be63bf29bf.jpg",
+      "1/0013098153b90239.jpg"
+    ],
+    "dataset_relevant": 16
+  },
+  {
+    "id": "q24",
+    "query": "a photo of a zoo",
+    "kind": "type",
+    "note": "type: zoo",
+    "reviewed": true,
+    "judged": [
+      "1/001afec008108f1f.jpg",
+      "2/002e44f5237c3e44.jpg",
+      "5/0055d958de33d681.jpg",
+      "2/00210c8388d4453a.jpg",
+      "5/005a69e135dd84db.jpg",
+      "5/00529982f8bed6c6.jpg",
+      "1/001ecec7e1fe8823.jpg",
+      "5/005d2d1aa1c0e293.jpg",
+      "5/005f2653203510ac.jpg",
+      "1/0017c0dac9ca2b39.jpg"
+    ],
+    "relevant": [
+      "1/001afec008108f1f.jpg",
+      "5/005a69e135dd84db.jpg",
+      "1/001ecec7e1fe8823.jpg",
+      "5/005d2d1aa1c0e293.jpg",
+      "1/0017c0dac9ca2b39.jpg",
+      "2/002e44f5237c3e44.jpg",
+      "5/0055d958de33d681.jpg",
+      "5/00529982f8bed6c6.jpg"
+    ],
+    "dataset_relevant": 16
+  },
+  {
+    "id": "q25",
+    "query": "a photo of a Buddhist temple",
+    "kind": "type",
+    "note": "type: Buddhist temple",
+    "reviewed": true,
+    "judged": [
+      "1/001e698ecd4d8460.jpg",
+      "1/0013912f6886c4a5.jpg",
+      "2/0027895129f5e1a6.jpg",
+      "1/0016f304f6fc494a.jpg",
+      "1/00150973ff8d7ef6.jpg",
+      "2/0020d25649d00fd7.jpg",
+      "5/0054122a28c3718d.jpg",
+      "5/00545370e9598de8.jpg",
+      "5/005c4cda022d597b.jpg",
+      "1/0010e04da8abee9b.jpg"
+    ],
+    "relevant": [
+      "1/0016f304f6fc494a.jpg",
+      "1/00150973ff8d7ef6.jpg",
+      "5/005c4cda022d597b.jpg",
+      "1/001e698ecd4d8460.jpg"
+    ],
+    "dataset_relevant": 15
+  },
+  {
+    "id": "q26",
+    "query": "Bayon",
+    "kind": "name",
+    "note": "landmark_id 42123",
+    "reviewed": true,
+    "judged": [
+      "1/001f7aea9cb982ed.jpg",
+      "1/001dcc5fcb42d2a0.jpg",
+      "5/0057f4924ea11924.jpg",
+      "1/0016fe4e7cbb1f04.jpg",
+      "5/0058d77bc0a4f630.jpg",
+      "2/002075bef2a01106.jpg",
+      "2/00274275342bc825.jpg",
+      "5/00523632001910f5.jpg",
+      "5/00528528ed75104f.jpg",
+      "2/002a575f885e097d.jpg"
+    ],
+    "relevant": [
+      "1/001f7aea9cb982ed.jpg",
+      "2/002a575f885e097d.jpg",
+      "2/00274275342bc825.jpg",
+      "5/0057f4924ea11924.jpg",
+      "2/002075bef2a01106.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q27",
+    "query": "Warsaw Uprising Monument",
+    "kind": "name",
+    "note": "landmark_id 123528",
+    "reviewed": true,
+    "judged": [
+      "5/005faf82f5110028.jpg",
+      "5/005fa8c9abfafd44.jpg",
+      "2/00206db8f20938ff.jpg",
+      "5/00516f79b91ce304.jpg",
+      "2/002eef72ee722b93.jpg",
+      "2/002ff5f4fec9f3a4.jpg",
+      "1/0013cc3521446d91.jpg",
+      "5/005c3565783844a3.jpg",
+      "5/00510b28c61b36ea.jpg",
+      "2/00207ed4e0a14259.jpg"
+    ],
+    "relevant": [
+      "5/005faf82f5110028.jpg",
+      "5/005c3565783844a3.jpg",
+      "5/005fa8c9abfafd44.jpg",
+      "2/002ff5f4fec9f3a4.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q28",
+    "query": "Botanical Garden Jevremovac",
+    "kind": "name",
+    "note": "landmark_id 10618",
+    "reviewed": true,
+    "judged": [
+      "5/0059ca6b6490c308.jpg",
+      "5/005638f875e5a44e.jpg",
+      "2/002f85fd6dee59f7.jpg",
+      "1/001a333af4e3e6f1.jpg",
+      "2/00210c8388d4453a.jpg",
+      "5/0053cb685ae529fb.jpg",
+      "2/00240af6f682092e.jpg",
+      "5/005d5eb718cf90fe.jpg",
+      "5/00575e870647b87c.jpg",
+      "2/0020c8074cc9bdfb.jpg",
+      "5/005bdcd9c6bf7c86.jpg",
+      "5/0057e3f0417aba55.jpg"
+    ],
+    "relevant": [
+      "5/0059ca6b6490c308.jpg",
+      "5/0057e3f0417aba55.jpg",
+      "5/005638f875e5a44e.jpg",
+      "2/00210c8388d4453a.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q29",
+    "query": "Daulatabad, Maharashtra",
+    "kind": "name",
+    "note": "landmark_id 60708",
+    "reviewed": true,
+    "judged": [
+      "1/001aba25c756b0f5.jpg",
+      "2/00264ebd7fc65df8.jpg",
+      "1/0019eb5837c10524.jpg",
+      "5/005d688212725e9f.jpg",
+      "1/00196b00697689e9.jpg",
+      "2/0029cd71fcd4142a.jpg",
+      "1/001c6f1b0d929cee.jpg",
+      "1/0013fa991c8158d1.jpg",
+      "1/00127426c37a22a8.jpg",
+      "1/001202f008e54327.jpg",
+      "5/005fe2bc3a4d6e80.jpg"
+    ],
+    "relevant": [
+      "1/00196b00697689e9.jpg",
+      "1/001c6f1b0d929cee.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q30",
+    "query": "Chhatrapati Shivaji Terminus (formerly Victoria Terminus)",
+    "kind": "name",
+    "note": "landmark_id 162569",
+    "reviewed": true,
+    "judged": [
+      "2/002bddf7b8499632.jpg",
+      "5/00576c22c241def1.jpg",
+      "2/0026ef021105c7ec.jpg",
+      "1/0017fae355a6c360.jpg",
+      "2/0027f193f0e4f34d.jpg",
+      "1/001bfbbb4a58ac10.jpg",
+      "1/0016bfef98050e01.jpg",
+      "1/00180d6d7229538c.jpg",
+      "2/0025459c25c8fe09.jpg",
+      "1/0010089264bb0573.jpg"
+    ],
+    "relevant": [
+      "1/0016bfef98050e01.jpg",
+      "1/00180d6d7229538c.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q31",
+    "query": "Botanical Garden in Iași",
+    "kind": "name",
+    "note": "landmark_id 160572",
+    "reviewed": true,
+    "judged": [
+      "1/001a333af4e3e6f1.jpg",
+      "2/0020c8074cc9bdfb.jpg",
+      "2/00210c8388d4453a.jpg",
+      "5/005c19875ad9a615.jpg",
+      "5/00575e870647b87c.jpg",
+      "1/0018119e0bbb5b4e.jpg",
+      "2/002661206a6a0fe7.jpg",
+      "5/005f2653203510ac.jpg",
+      "2/002a775534ab1b01.jpg",
+      "5/005bdcd9c6bf7c86.jpg",
+      "5/005b58e1c271a3de.jpg",
+      "2/00240af6f682092e.jpg"
+    ],
+    "relevant": [
+      "5/005c19875ad9a615.jpg",
+      "2/002661206a6a0fe7.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q32",
+    "query": "Rhiwbach Tramway",
+    "kind": "name",
+    "note": "landmark_id 153224",
+    "reviewed": true,
+    "judged": [
+      "2/0022e6ea8a5735b9.jpg",
+      "5/005a79f69ea68d29.jpg",
+      "1/00138695d0eb789f.jpg",
+      "5/005f7e7444eb80e5.jpg",
+      "1/00187338b5fff972.jpg",
+      "2/00298215fba67676.jpg",
+      "2/002cba9909b0f7fb.jpg",
+      "1/0018de2c940aa7a9.jpg",
+      "2/0027014d0cde5bda.jpg",
+      "5/005925e45ebda9ad.jpg",
+      "5/005fdb2dc7989dec.jpg",
+      "5/0051a8e9bd70e37b.jpg"
+    ],
+    "relevant": [],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q33",
+    "query": "Corktown, Toronto",
+    "kind": "name",
+    "note": "landmark_id 126637",
+    "reviewed": true,
+    "judged": [
+      "1/001135256ea7edd7.jpg",
+      "1/001ae79c51d61129.jpg",
+      "5/0053c9bc80c2001c.jpg",
+      "5/005cbb222b5ce6f4.jpg",
+      "5/0051f28fd115ef03.jpg",
+      "2/002dec53c31d3a27.jpg",
+      "2/0024d95487eb0cb1.jpg",
+      "5/00568b9da3abcafa.jpg",
+      "1/0014ed3f568a680e.jpg",
+      "5/00530cb44c77ae7c.jpg",
+      "1/001d1a6cf51718e9.jpg",
+      "1/001f187e331c8f25.jpg",
+      "5/005e8c1255275cbd.jpg"
+    ],
+    "relevant": [
+      "5/0053c9bc80c2001c.jpg",
+      "2/0024d95487eb0cb1.jpg",
+      "1/0014ed3f568a680e.jpg"
+    ],
+    "dataset_relevant": 3
+  },
+  {
+    "id": "q34",
+    "query": "St. Giles' Cathedral",
+    "kind": "name",
+    "note": "landmark_id 122610",
+    "reviewed": true,
+    "judged": [
+      "2/002b8cef1fff919b.jpg",
+      "1/001390a994e02182.jpg",
+      "2/0025459c25c8fe09.jpg",
+      "1/0013b6622d38c229.jpg",
+      "5/0051675e4cea0fe6.jpg",
+      "1/001e7bab4cec728a.jpg",
+      "5/005e616a762d0ef9.jpg",
+      "1/001e8d25a81f78d9.jpg",
+      "5/0059d97147b37fe0.jpg",
+      "1/001f234a029f00bd.jpg"
+    ],
+    "relevant": [
+      "2/0025459c25c8fe09.jpg",
+      "5/005e616a762d0ef9.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q35",
+    "query": "Westmoreland State Park",
+    "kind": "name",
+    "note": "landmark_id 49712",
+    "reviewed": true,
+    "judged": [
+      "2/002376ec3b82abc2.jpg",
+      "2/002e70d1ede777bd.jpg",
+      "1/00121b5662c48fa8.jpg",
+      "1/00142f34a12d0525.jpg",
+      "5/005b10cafc4dabc5.jpg",
+      "2/00242586fa0537bf.jpg",
+      "5/005e8f0745770f51.jpg",
+      "1/001902f5936617ec.jpg",
+      "2/00209fe4c2238911.jpg",
+      "1/0011884cc0113e46.jpg",
+      "5/005ff4bb6ab67c43.jpg",
+      "1/00146a975c4876c7.jpg"
+    ],
+    "relevant": [
+      "2/002e70d1ede777bd.jpg",
+      "1/00121b5662c48fa8.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q36",
+    "query": "Aberdour Castle",
+    "kind": "name",
+    "note": "landmark_id 98601",
+    "reviewed": true,
+    "judged": [
+      "2/0025612dc21a46ee.jpg",
+      "2/002d0263ce8da309.jpg",
+      "1/001934fb182f9459.jpg",
+      "1/00145e64924ebf1e.jpg",
+      "1/0013dc7be27a761e.jpg",
+      "5/005c68530bb6ed7c.jpg",
+      "1/001bd2b1fc2e4f77.jpg",
+      "1/0019eb5837c10524.jpg",
+      "1/001e49fe34ede23b.jpg",
+      "2/002402d91eaac39a.jpg"
+    ],
+    "relevant": [
+      "1/001bd2b1fc2e4f77.jpg",
+      "1/001e49fe34ede23b.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q37",
+    "query": "International Museum of Ceramics in Faenza",
+    "kind": "name",
+    "note": "landmark_id 2215",
+    "reviewed": true,
+    "judged": [
+      "1/00128f5c0f3c1ee0.jpg",
+      "2/002cc00d15b71ace.jpg",
+      "5/005ec3845aa491de.jpg",
+      "5/005b46a83ceae8c0.jpg",
+      "2/00262f53b3b8d4fd.jpg",
+      "5/0058e6a4d3955407.jpg",
+      "1/001777d3540dfbb5.jpg",
+      "1/00118f48ef216c03.jpg",
+      "5/0055390d6fd96a27.jpg",
+      "2/0022e2f2472386ef.jpg",
+      "5/00535560b050e20c.jpg",
+      "5/0057e4db519e73a6.jpg"
+    ],
+    "relevant": [
+      "5/005b46a83ceae8c0.jpg",
+      "2/00262f53b3b8d4fd.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q38",
+    "query": "Sant'Andrea Forisportam (Pisa)",
+    "kind": "name",
+    "note": "landmark_id 119259",
+    "reviewed": true,
+    "judged": [
+      "2/00205ddbebdfd895.jpg",
+      "5/00585e170e73fc67.jpg",
+      "2/002e8d3fe1190aa3.jpg",
+      "1/0012ba9cdab0b9f4.jpg",
+      "1/001a576080b8ab56.jpg",
+      "2/00261910eb8e3bd4.jpg",
+      "1/001b17dfe9718c1b.jpg",
+      "2/002cc00d15b71ace.jpg",
+      "1/001edd3e865f47d0.jpg",
+      "5/00537be2a057cb23.jpg",
+      "2/0025e15d02f6e576.jpg",
+      "1/00118f48ef216c03.jpg"
+    ],
+    "relevant": [
+      "1/001a576080b8ab56.jpg",
+      "1/001edd3e865f47d0.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q39",
+    "query": "Ponte Flaiano",
+    "kind": "name",
+    "note": "landmark_id 35533",
+    "reviewed": true,
+    "judged": [
+      "5/0050737f15eba773.jpg",
+      "1/00160df526377e2e.jpg",
+      "2/002b47a6db947c4a.jpg",
+      "2/002c14e729a07550.jpg",
+      "1/001a3b31fad61bd9.jpg",
+      "2/002e453ed394c4ee.jpg",
+      "5/00537be2a057cb23.jpg",
+      "5/0051a560f6981f26.jpg",
+      "2/002444acf44a9f0a.jpg",
+      "5/0053e1a202f6652a.jpg",
+      "2/002ef674383a06b6.jpg",
+      "2/0020184d8a93e14d.jpg"
+    ],
+    "relevant": [
+      "2/002e453ed394c4ee.jpg",
+      "2/002444acf44a9f0a.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q40",
+    "query": "Okama (Zao Mountains)",
+    "kind": "name",
+    "note": "landmark_id 183668",
+    "reviewed": true,
+    "judged": [
+      "2/002e7de51929c70f.jpg",
+      "2/002ab44b58207f4b.jpg",
+      "1/0015dd698fe550bf.jpg",
+      "1/001d786bd045e299.jpg",
+      "5/0057f9a2a7dcba21.jpg",
+      "1/001d9db2044dcbab.jpg",
+      "5/0051df3e081a4826.jpg",
+      "5/0051b58e46d5fc1b.jpg",
+      "5/005d9069a7bbf0cd.jpg",
+      "5/005202469547b7b6.jpg",
+      "2/0020a6ea24c6de43.jpg",
+      "1/0011ebec47004fe1.jpg"
+    ],
+    "relevant": [
+      "1/0015dd698fe550bf.jpg",
+      "5/005d9069a7bbf0cd.jpg"
+    ],
+    "dataset_relevant": 2
+  },
+  {
+    "id": "q41",
+    "query": "Eiffel Tower at night",
+    "kind": "trap",
+    "note": "nothing in the collection should match",
+    "reviewed": true,
+    "judged": [
+      "1/001ef51d4e3f6264.jpg",
+      "5/0058859b9f9ffc84.jpg",
+      "2/0029b51e1b4a3647.jpg",
+      "5/0054b821175be850.jpg",
+      "2/002e6dafbb423796.jpg",
+      "5/00579e89c017c942.jpg",
+      "1/001ed2bafc7ea630.jpg",
+      "1/00149f8530ef5a56.jpg",
+      "2/00208d1eb63baf8d.jpg",
+      "5/005c061d23259c80.jpg"
+    ],
+    "relevant": [],
+    "dataset_relevant": 0
+  },
+  {
+    "id": "q42",
+    "query": "Statue of Liberty",
+    "kind": "trap",
+    "note": "nothing in the collection should match",
+    "reviewed": true,
+    "judged": [
+      "2/002b46d93836f9d9.jpg",
+      "1/0010b710324f9a53.jpg",
+      "1/0019928149da6d76.jpg",
+      "5/005565bbeea21912.jpg",
+      "1/001bcf9b0352e493.jpg",
+      "2/00253897a02670c5.jpg",
+      "2/002c1107d52d194a.jpg",
+      "1/001f19e80dfa2d53.jpg",
+      "5/005743c1777c292d.jpg",
+      "1/001c2ed1b95a978d.jpg"
+    ],
+    "relevant": [],
+    "dataset_relevant": 0
+  },
+  {
+    "id": "q43",
+    "query": "a cat sleeping on a sofa",
+    "kind": "trap",
+    "note": "nothing in the collection should match",
+    "reviewed": true,
+    "judged": [
+      "1/0017080f6d82bb81.jpg",
+      "1/001b64d08583eeff.jpg",
+      "5/0057e3f0417aba55.jpg",
+      "2/002f3fe7326d762d.jpg",
+      "1/001a5413df005180.jpg",
+      "5/00510873bc63c925.jpg",
+      "5/005977e053f6e5f6.jpg",
+      "1/0017c0dac9ca2b39.jpg",
+      "2/0025052f6acd522a.jpg",
+      "1/001c6f1b0d929cee.jpg"
+    ],
+    "relevant": [],
+    "dataset_relevant": 0
+  },
+  {
+    "id": "q44",
+    "query": "a plate of pasta",
+    "kind": "trap",
+    "note": "nothing in the collection should match",
+    "reviewed": true,
+    "judged": [
+      "1/001faeb2fd3bf2e7.jpg",
+      "5/0053fe37acce3c49.jpg",
+      "1/0016d0f31bf9ee4b.jpg",
+      "5/00543573da76234c.jpg",
+      "5/00565be191aabb2f.jpg",
+      "5/0056285496b908da.jpg",
+      "5/00535560b050e20c.jpg",
+      "5/005f086cd5e8e8d9.jpg",
+      "1/001a8dc9c914e27d.jpg",
+      "2/00242472b7c915f7.jpg"
+    ],
+    "relevant": [],
+    "dataset_relevant": 0
+  },
+  {
+    "id": "q45",
+    "query": "a purple elephant riding a bicycle on mars",
+    "kind": "trap",
+    "note": "nothing in the collection should match",
+    "reviewed": true,
+    "judged": [
+      "5/0052793b33d8bdc2.jpg",
+      "2/002ad667425d0c1d.jpg",
+      "5/0050551426052740.jpg",
+      "1/0013bec0445167f0.jpg",
+      "2/002043292e728ffc.jpg",
+      "5/005333f1480eb9f8.jpg",
+      "5/005fa0bdbb91a7c7.jpg",
+      "1/0016776e3f6c82d0.jpg",
+      "2/002cf78213d071ee.jpg",
+      "1/0017080f6d82bb81.jpg"
+    ],
+    "relevant": [],
+    "dataset_relevant": 0
+  },
+  {
+    "id": "q46",
+    "query": "asdf qwer zxcv",
+    "kind": "trap",
+    "note": "nothing in the collection should match",
+    "reviewed": true,
+    "judged": [
+      "1/001ff57971f6a2c0.jpg",
+      "2/00206db8f20938ff.jpg",
+      "5/005b85fdbe377fd3.jpg",
+      "2/0025f51f9848bfea.jpg",
+      "1/001d15311890001f.jpg",
+      "5/00574fe958150cfd.jpg",
+      "1/00104fb22d0f59f1.jpg",
+      "2/0020f4b01d2ebc06.jpg",
+      "2/002059ec5aa27396.jpg",
+      "2/002cd4b056f1495f.jpg"
+    ],
+    "relevant": [],
+    "dataset_relevant": 0
+  },
+  {
+    "id": "q47",
+    "query": "a red sports car",
+    "kind": "trap",
+    "note": "nothing in the collection should match",
+    "reviewed": true,
+    "judged": [
+      "2/0028f58483cc0169.jpg",
+      "5/005bed7516f7efd4.jpg",
+      "2/002ccd5a4abf482a.jpg",
+      "1/001a9acdab5a7b3d.jpg",
+      "1/001afbc9a1ac8799.jpg",
+      "2/002abbec78c01cdd.jpg",
+      "5/0059463d68ab7a41.jpg",
+      "2/0022c51320f74530.jpg",
+      "5/005d4c2586c2a7a9.jpg",
+      "1/00186767c14a466e.jpg"
+    ],
+    "relevant": [],
+    "dataset_relevant": 0
+  },
+  {
+    "id": "q48",
+    "query": "people playing football",
+    "kind": "trap",
+    "note": "nothing in the collection should match",
+    "reviewed": true,
+    "judged": [
+      "2/00221c3847e3bbf6.jpg",
+      "2/00265c26982bda8c.jpg",
+      "1/001ff9ead919d441.jpg",
+      "2/002173a167a640ce.jpg",
+      "1/00196adb56c19227.jpg",
+      "2/002cb6da60eb1330.jpg",
+      "2/002eba1359ef6ef1.jpg",
+      "5/005b037ac7760684.jpg",
+      "1/001ab18e30f95642.jpg",
+      "1/00148c8a12361a75.jpg"
+    ],
+    "relevant": [
+      "2/00221c3847e3bbf6.jpg",
+      "2/002cb6da60eb1330.jpg"
+    ],
+    "dataset_relevant": 0
+  },
+  {
+    "id": "q49",
+    "query": "a snowy mountain village",
+    "kind": "trap",
+    "note": "nothing in the collection should match",
+    "reviewed": true,
+    "judged": [
+      "5/0050b25fdc20f3bf.jpg",
+      "1/001ac3456bfa65dc.jpg",
+      "5/00506df4a0ef36e7.jpg",
+      "5/0057f4983161042c.jpg",
+      "1/0015fc1fe2e08cff.jpg",
+      "2/002252a3a2c24021.jpg",
+      "2/0023f868713b2bc8.jpg",
+      "2/002fc8f504d8c30e.jpg",
+      "1/001625fc247cdec9.jpg",
+      "1/001143ac9cbef556.jpg"
+    ],
+    "relevant": [
+      "2/002252a3a2c24021.jpg",
+      "1/001625fc247cdec9.jpg",
+      "5/0057f4983161042c.jpg",
+      "5/0050b25fdc20f3bf.jpg"
+    ],
+    "dataset_relevant": 0
+  },
+  {
+    "id": "q50",
+    "query": "an ancient temple in a jungle",
+    "kind": "trap",
+    "note": "nothing in the collection should match",
+    "reviewed": true,
+    "judged": [
+      "2/002a575f885e097d.jpg",
+      "1/0016fe4e7cbb1f04.jpg",
+      "2/002d659ab7f4e6b5.jpg",
+      "5/005977e053f6e5f6.jpg",
+      "2/0027883b858f8a28.jpg",
+      "1/001155b5e0d25947.jpg",
+      "2/00204d0dbb8d850d.jpg",
+      "1/0016f304f6fc494a.jpg",
+      "2/002797e160fb0160.jpg",
+      "2/0029b2c7f07ef257.jpg"
+    ],
+    "relevant": [
+      "2/00204d0dbb8d850d.jpg",
+      "2/002a575f885e097d.jpg",
+      "2/002797e160fb0160.jpg"
+    ],
+    "dataset_relevant": 0
+  }
+]

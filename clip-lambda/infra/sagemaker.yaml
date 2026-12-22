@@ -1,0 +1,88 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  SageMaker Studio domain (IAM auth, VpcOnly), one user, classic MLflow tracking server and a Model Registry group.
+  Imports from the network and storage-iam stacks. The tracking server is billed per hour while it runs.
+
+Parameters:
+  NetworkStackName:
+    Type: String
+    Default: clip-network
+  StorageStackName:
+    Type: String
+    Default: clip-storage
+  UserProfileName:
+    Type: String
+    Default: viktar
+  TrackingServerName:
+    Type: String
+    Default: clip-eval
+  IdleShutdownMinutes:
+    Type: Number
+    Default: 60                            # JupyterLab spaces stop themselves after this long without activity
+    MinValue: 60
+
+Resources:
+  Domain:
+    Type: AWS::SageMaker::Domain
+    Properties:
+      DomainName: clip-mlops
+      AuthMode: IAM                        # no IAM Identity Center in this account
+      AppNetworkAccessType: VpcOnly        # Studio traffic goes through our subnet (NAT / S3 endpoint)
+      VpcId: { "Fn::ImportValue": !Sub "${NetworkStackName}-VpcId" }
+      SubnetIds:
+        - { "Fn::ImportValue": !Sub "${NetworkStackName}-PrivateSubnetId" }
+      DefaultUserSettings:
+        ExecutionRole: { "Fn::ImportValue": !Sub "${StorageStackName}-SageMakerExecutionRoleArn" }
+        SecurityGroups:
+          - { "Fn::ImportValue": !Sub "${NetworkStackName}-DomainSecurityGroupId" }
+        JupyterLabAppSettings:
+          AppLifecycleManagement:
+            IdleSettings:
+              LifecycleManagement: ENABLED
+              IdleTimeoutInMinutes: !Ref IdleShutdownMinutes
+      DefaultSpaceSettings:
+        ExecutionRole: { "Fn::ImportValue": !Sub "${StorageStackName}-SageMakerExecutionRoleArn" }
+        SecurityGroups:
+          - { "Fn::ImportValue": !Sub "${NetworkStackName}-DomainSecurityGroupId" }
+        JupyterLabAppSettings:
+          AppLifecycleManagement:
+            IdleSettings:
+              LifecycleManagement: ENABLED
+              IdleTimeoutInMinutes: !Ref IdleShutdownMinutes
+
+  UserProfile:
+    Type: AWS::SageMaker::UserProfile
+    Properties:
+      DomainId: !GetAtt Domain.DomainId
+      UserProfileName: !Ref UserProfileName
+
+  # Classic tracking server, managed by AWS (not inside our VPC): clients reach it with IAM-signed requests.
+  # Stop it when not in use: aws sagemaker stop-mlflow-tracking-server --tracking-server-name clip-eval
+  TrackingServer:
+    Type: AWS::SageMaker::MlflowTrackingServer
+    Properties:
+      TrackingServerName: !Ref TrackingServerName
+      TrackingServerSize: Small
+      ArtifactStoreUri: !Sub
+        - "s3://${Bucket}"
+        - Bucket: { "Fn::ImportValue": !Sub "${StorageStackName}-ArtifactsBucketName" }
+      RoleArn: { "Fn::ImportValue": !Sub "${StorageStackName}-MlflowServerRoleArn" }
+      AutomaticModelRegistration: false
+
+  # Registry of fine-tuned CLIP versions (used when fine-tuning starts).
+  ModelGroup:
+    Type: AWS::SageMaker::ModelPackageGroup
+    Properties:
+      ModelPackageGroupName: clip-finetune
+      ModelPackageGroupDescription: Fine-tuned CLIP models for the image search
+
+Outputs:
+  DomainId:
+    Value: !GetAtt Domain.DomainId
+  UserProfileName:
+    Value: !Ref UserProfileName
+  TrackingServerArn:
+    Description: Use as the MLflow tracking URI
+    Value: !GetAtt TrackingServer.TrackingServerArn
+  ModelGroupName:
+    Value: !Ref ModelGroup

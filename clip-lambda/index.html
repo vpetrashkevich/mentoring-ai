@@ -84,6 +84,7 @@
   .cap { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; font-variant-numeric: tabular-nums; }
   .rank { font-size: 1.25rem; font-weight: 800; }
   .score { font-size: 0.9rem; color: var(--ink-soft); }
+  .place { margin-top: 4px; font-size: 0.85rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bar { position: relative; height: 3px; margin-top: 6px; background: var(--rule); }
   .bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
 
@@ -190,11 +191,25 @@
     bar.append(fill);
 
     li.append(link, cap, bar);
+    if (result.place) {
+      const place = document.createElement('div');
+      place.className = 'place';
+      place.textContent = result.place;
+      place.title = result.place;
+      li.append(place);
+    }
+    if (typeof result.lat === 'number' && typeof result.lon === 'number') {
+      const coords = document.createElement('div');
+      coords.className = 'place';
+      coords.textContent = `${result.lat.toFixed(3)}, ${result.lon.toFixed(3)}`;
+      li.append(coords);
+    }
     return li;
   }
 
-  function render(query, results, ms, source) {
-    const via = source === 'bedrock' ? ' Checked by Bedrock (Nova Lite) because the index match was weak.' : ' Source: vector index.';
+  function render(query, results, ms, source, area, approximate) {
+    const via = (area ? ` Limited to photos located in ${area}${approximate ? ' (approximate area, estimated by AI)' : ''}.` : '')
+      + (source === 'bedrock' ? ' Checked by Bedrock (Nova Lite) because the index match was weak.' : ' Source: vector index.');
     if (!results.length) {
       slots();
       setStatus('No photos matched. Try different words.' + via);
@@ -223,7 +238,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Search failed (error ${res.status}). Try again.`);
-      render(query, data.results || [], performance.now() - started, data.source);
+      render(query, data.results || [], performance.now() - started, data.source, data.area, data.approximate);
     } catch (err) {
       if (err.name === 'AbortError') return;
       slots();

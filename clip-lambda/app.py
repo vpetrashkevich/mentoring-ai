@@ -1,7 +1,8 @@
-"""AWS Lambda: поиск картинок по текстовому запросу (CLIP + S3 Vectors).
+"""AWS Lambda: image search by a text query (CLIP + S3 Vectors).
 
-GET отдаёт страницу, POST {"query": "..."} возвращает TOP_K картинок.
-Если индекс не уверен в ответе, кандидатов проверяет Bedrock (fallback.py).
+GET serves the page, POST {"query": "..."} returns the TOP_K images.
+The index sample (FALLBACK_CANDIDATES photos, inside the place named in the query) is checked photo by photo
+against CONFIDENCE_MIN; only if no photo reaches it, Bedrock looks at the whole sample (fallback.py).
 """
 
 import json
@@ -15,12 +16,16 @@ from botocore.config import Config
 import clip_encoder
 import config
 import fallback
+import places
 import vector_store
 
 logger = logging.getLogger()
 logger.setLevel(config.LOG_LEVEL)
+# At DEBUG these two print every signed AWS request, including the temporary access token: never let them talk.
+for noisy in ("botocore", "urllib3"):
+    logging.getLogger(noisy).setLevel(logging.WARNING)
 
-# --- Холодный старт: проверяем конфигурацию и загружаем модель один раз ---
+# --- Cold start: check the configuration and load the model once ---
 config.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX")
 clip_encoder.warm_up_text()
 
@@ -38,22 +43,23 @@ def lambda_handler(event: dict, context: Any) -> dict:
         return response(400, {"error": str(exc)})
 
     try:
-        results, source, confident = search(query)
+        results, source, confident, area, approximate = search(query)
     except Exception:
         logger.exception("Failed to process query %r", query)
         return response(500, {"error": "Internal server error"})
 
     for result in results:
         result["url"] = presign(result["image"])
-    logger.info("query=%r source=%s results=%s", query, source, [r["image"] for r in results])
-    return response(200, {"query": query, "results": results, "source": source, "low_confidence": not confident})
+    logger.info("query=%r source=%s area=%r results=%s", query, source, area, [r["image"] for r in results])
+    return response(200, {"query": query, "results": results, "source": source, "area": area,
+                          "approximate": approximate, "low_confidence": not confident})
 
 
 def parse_query(event: dict) -> str:
-    """Достаёт query из event: body строкой (Function URL / API Gateway), dict или прямой вызов."""
+    """Extract the query from the event: body as a string (Function URL / API Gateway), a dict, or a direct call."""
     body = event.get("body", event) or {}
     if isinstance(body, str):
-        body = json.loads(body)  # JSONDecodeError наследуется от ValueError
+        body = json.loads(body)  # JSONDecodeError is a subclass of ValueError
 
     query = str(body.get("query", "")).strip()
     if not query:
@@ -63,23 +69,39 @@ def parse_query(event: dict) -> str:
     return query
 
 
-def search(query: str) -> tuple[list[dict], str, bool]:
-    """Возвращает (результаты, источник "index" | "bedrock", уверен ли индекс)."""
+def search(query: str) -> tuple[list[dict], str, bool, str, bool]:
+    """Return (results, source "index" | "bedrock", whether the index was confident, area the search was limited to,
+    whether that area is only approximate)."""
     use_fallback = bool(config.FALLBACK_MODEL_ID)
     top_k = max(config.TOP_K, config.FALLBACK_CANDIDATES) if use_fallback else config.TOP_K
-    results = vector_store.query(clip_encoder.embed_text(query), top_k)
+    results, area, approximate, bare = [], "", False, False
+    place = places.locate(query)
+    if place:   # "castle in Japan": look for "castle" among the photos located in Japan, trying the exact areas first
+        what, candidate_areas, bare = place
+        vector = clip_encoder.embed_text(what)
+        for candidate in candidate_areas:
+            results = vector_store.query(vector, top_k, candidate["filter"])
+            if results:
+                area, approximate = candidate["title"], candidate["approximate"]
+                break
+    if not results:   # no place in the query, or no located photo there: search everything
+        results = vector_store.query(clip_encoder.embed_text(query), top_k)
 
-    confident = bool(results) and results[0]["similarity"] >= config.CONFIDENCE_MIN
-    source = "index"
-    if not confident and use_fallback:
+    # Every photo of the sample (already inside the area, if there is one) must reach the similarity threshold itself.
+    sample = results
+    # A query that is only a place name ("Vietnam") matches by location: every photo inside the area is a match.
+    matches = sample if bare and area else [r for r in sample if r["similarity"] >= config.CONFIDENCE_MIN]
+    confident = bool(matches)
+    results, source = (matches if use_fallback else sample), "index"
+    if not confident and use_fallback and sample:   # nothing matched at all: Bedrock looks at the whole sample
         try:
-            candidates = results[: config.FALLBACK_CANDIDATES]
-            by_key = {r["image"]: r for r in candidates}
-            results = [by_key[key] for key in fallback.verify(query, candidates)]
+            by_key = {r["image"]: r for r in sample}
+            results = [by_key[key] for key in fallback.verify(query, sample)]
             source = "bedrock"
         except Exception:
             logger.exception("Bedrock fallback failed, returning the index results")
-    return results[: config.TOP_K], source, confident
+            results = sample
+    return results[: config.TOP_K], source, confident, area, approximate
 
 
 def presign(key: str) -> str:

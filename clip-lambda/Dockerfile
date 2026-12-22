@@ -1,8 +1,8 @@
 FROM public.ecr.aws/lambda/python:3.12
 
-# Параметры сборки (можно переопределить: --build-arg MODEL_ID=...)
+# Build parameters (can be overridden: --build-arg MODEL_ID=...)
 ARG MODEL_ID=openai/clip-vit-base-patch32
-# CPU-сборка torch: в Lambda нет GPU, а CUDA-колёса добавляют несколько ГБ к образу
+# CPU-only torch build: Lambda has no GPU, and CUDA wheels add several GB to the image
 ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
 
 ENV MODEL_ID=${MODEL_ID} \
@@ -12,24 +12,24 @@ ENV MODEL_ID=${MODEL_ID} \
     PIP_DEFAULT_TIMEOUT=120 \
     PIP_ROOT_USER_ACTION=ignore
 
-# Зависимости — отдельным слоем, чтобы правки app.py не вызывали переустановку
+# Dependencies go in their own layer, so editing app.py does not trigger a reinstall
 COPY requirements.txt  ${LAMBDA_TASK_ROOT}/
 RUN pip install --extra-index-url ${TORCH_INDEX_URL} -r ${LAMBDA_TASK_ROOT}/requirements.txt
 
-# Модель запекается в образ в обычную папку MODEL_PATH (без кеша HF Hub).
-# Кеш скачивания во /tmp удаляется в том же слое, чтобы веса не хранились дважды.
-# chmod: в AWS Lambda код работает не от root, файлы должны быть доступны на чтение всем.
+# The model is baked into the image as a plain folder, MODEL_PATH (no HF Hub cache).
+# The download cache in /tmp is removed in the same layer, so the weights are not stored twice.
+# chmod: AWS Lambda does not run the code as root, so the files must be readable by everyone.
 COPY collect_model.py /tmp/collect_model.py
 RUN HF_HOME=/tmp/hf python /tmp/collect_model.py && \
     rm -rf /tmp/hf /tmp/collect_model.py && \
     chmod -R a+rX ${MODEL_PATH} && \
     ls -lh ${MODEL_PATH}
 
-# В рантайме — никаких обращений к HuggingFace Hub
+# At runtime: no calls to the HuggingFace Hub
 ENV HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1
 
-COPY app.py config.py clip_encoder.py image_store.py indexer.py vector_store.py index.html fallback.py ${LAMBDA_TASK_ROOT}/
+COPY app.py config.py clip_encoder.py image_store.py indexer.py vector_store.py index.html fallback.py places.py geotag.py ${LAMBDA_TASK_ROOT}/
 
 CMD ["app.lambda_handler"]
 

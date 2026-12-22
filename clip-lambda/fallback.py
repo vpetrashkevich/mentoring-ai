@@ -32,6 +32,14 @@ def verify(query: str, candidates: list[dict]) -> list[str]:
     return parse(reply["output"]["message"]["content"][0]["text"], candidates)
 
 
+def converse_text(prompt: str) -> str:
+    """One text-only question to the fallback model (no photos are sent). Raises if the call fails."""
+    reply = _client.converse(modelId=config.FALLBACK_MODEL_ID,
+                             messages=[{"role": "user", "content": [{"text": prompt}]}],
+                             inferenceConfig={"maxTokens": 400, "temperature": 0})
+    return reply["output"]["message"]["content"][0]["text"]
+
+
 def parse(text: str, candidates: list[dict]) -> list[str]:
     match = re.search(r"\{.*\}", text, re.S)
     if not match:

@@ -1,8 +1,8 @@
-"""Векторы CLIP для текста и картинок.
+"""CLIP vectors for text and images.
 
-Это единственное место, где считаются векторы. Индексатор и поиск обязаны
-использовать этот модуль: если векторы картинок и запросов считаются
-по-разному, поиск возвращает мусор без всякой ошибки.
+This is the only place where vectors are computed. The indexer and the search
+must both use this module: if image vectors and query vectors are computed
+differently, search returns garbage without any error.
 """
 
 from functools import lru_cache
@@ -34,7 +34,7 @@ def _image_encoder() -> tuple[CLIPVisionModelWithProjection, CLIPImageProcessor]
 
 
 def warm_up_text() -> None:
-    """Загрузить текстовую модель заранее (на холодном старте, а не на первом запросе)."""
+    """Load the text model ahead of time (at cold start, not on the first request)."""
     _text_encoder()
 
 
@@ -48,7 +48,7 @@ def _normalize(vectors: torch.Tensor) -> torch.Tensor:
 
 @torch.inference_mode()
 def embed_text(text: str) -> list[float]:
-    """Текст → вектор из 512 чисел."""
+    """Text -> a vector of 512 numbers."""
     model, tokenizer = _text_encoder()
     inputs = tokenizer([text], padding=True, truncation=True, return_tensors="pt")
     return _normalize(model(**inputs).text_embeds)[0].tolist()
@@ -56,7 +56,7 @@ def embed_text(text: str) -> list[float]:
 
 @torch.inference_mode()
 def embed_images(images: list[Image.Image]) -> list[list[float]]:
-    """Пачка картинок → список векторов, по одному на картинку, в том же порядке."""
+    """A batch of images -> a list of vectors, one per image, in the same order."""
     if not images:
         return []
     model, processor = _image_encoder()

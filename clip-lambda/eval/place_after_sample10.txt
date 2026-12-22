@@ -1,0 +1,32 @@
+eval/place_eval.py after the sample of 10 and the per-photo threshold (image 20261221-181728, FALLBACK_CANDIDATES=10, CONFIDENCE_MIN=0.27).
+Every photo of the sample must be inside the area and reach 0.27 itself; Bedrock looks at the sample only when no photo does.
+
+query                              area            n    ms  countries (leaks marked *)
+a temple in Cambodia               Cambodia        2   274  KH KH
+a castle in France                 France          5   243  FR FR FR FR FR
+a church in Paris                  Paris           1   211  FR
+a castle in Prague                 Prague          2  2848  CZ CZ
+a church in Bavaria                Bavaria         5   246  DE DE DE DE DE
+a castle in Japan                  Japan           1   214  JP
+a temple in Kyoto                  Kyoto           1   218  JP
+a castle in Scotland               Scotland        3   210  GB GB GB
+a bridge in London                 London          5   186  GB GB GB GB GB
+a harbor in Hong Kong              Hong Kong SAR   1   241  HK
+a church in Reunion                Reunion         0   941
+a church in Russia                 Russia          5   231  RU RU RU RU RU
+a lake in the Alps                 the Alps~       3  1260  AT AT AT
+a castle in Scandinavia            Scandinavia~    4  3826  NO SE SE NO
+a castle at Disneyland             Disneyland~     0  2888
+a building in Paris, Texas         Paris           0   679
+a church in Germany                Germany         5   276  DE DE DE DE DE
+a lake in Switzerland              Switzerland     5  3231  CH CH CH CH CH
+a mountain in Norway               Norway          1   200  NO
+a cathedral in Spain               Spain           3   230  ES ES ES
+a mosque in Turkey                 Turkiye         1  2904  TR
+an old building in Texas           TX              2  2878  US US
+a house in Hawaii                  HI              1  3061  US
+a bridge in winter                 -               5   216  CZ JP GB BY SE
+a castle in Atlantis               Atlantis~       0  3811
+
+results checked: 56, from outside the allowed countries: 0
+Plain queries: "a photo of a castle" 5 results (0.312 ... 0.300); "a snowy mountain village" 2 (0.277 0.276); "a purple elephant riding a bicycle on mars" 0 (Bedrock found nothing).

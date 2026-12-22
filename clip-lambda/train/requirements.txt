@@ -1,0 +1,6 @@
+transformers==4.49.0
+mlflow
+sagemaker-mlflow
+psutil
+nvidia-ml-py
+pillow

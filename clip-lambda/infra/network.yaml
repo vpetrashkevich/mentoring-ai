@@ -1,0 +1,110 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Network for a VpcOnly SageMaker domain, single availability zone.
+  A private subnet reaches the internet through one NAT gateway (billed per hour: delete the stack when idle).
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Default: vpc-0a7de4ac118c1b36a        # default VPC of eu-north-1
+  AvailabilityZone:
+    Type: AWS::EC2::AvailabilityZone::Name
+    Default: eu-north-1b                  # ml.g5.xlarge (our GPU training quota) exists only in 1b and 1c, not in 1a
+  PublicCidr:
+    Type: String
+    Default: 172.31.100.0/27              # holds only the NAT gateway
+  PrivateCidr:
+    Type: String
+    Default: 172.31.100.32/27             # SageMaker: Studio spaces, EFS mount target, training jobs
+
+Resources:
+  # The public subnet has no route table of its own: it uses the main route table of the default VPC,
+  # which already routes 0.0.0.0/0 to the internet gateway.
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VpcId
+      AvailabilityZone: !Ref AvailabilityZone
+      CidrBlock: !Ref PublicCidr
+      MapPublicIpOnLaunch: false
+      Tags:
+        - { Key: Name, Value: !Sub "${AWS::StackName}-public" }
+
+  PrivateSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VpcId
+      AvailabilityZone: !Ref AvailabilityZone
+      CidrBlock: !Ref PrivateCidr
+      MapPublicIpOnLaunch: false
+      Tags:
+        - { Key: Name, Value: !Sub "${AWS::StackName}-private" }
+
+  NatEip:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt NatEip.AllocationId
+      SubnetId: !Ref PublicSubnet
+      Tags:
+        - { Key: Name, Value: !Sub "${AWS::StackName}-nat" }
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VpcId
+      Tags:
+        - { Key: Name, Value: !Sub "${AWS::StackName}-private" }
+
+  PrivateDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  PrivateRouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnet
+      RouteTableId: !Ref PrivateRouteTable
+
+  # Free gateway endpoint: S3 traffic from the private subnet skips the NAT (no per-GB NAT charge).
+  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref VpcId
+      VpcEndpointType: Gateway
+      ServiceName: !Sub "com.amazonaws.${AWS::Region}.s3"
+      RouteTableIds: [!Ref PrivateRouteTable]
+
+  # Studio apps talk to each other and to EFS inside this group; egress stays at the default "allow all".
+  DomainSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: SageMaker domain (VpcOnly)
+      VpcId: !Ref VpcId
+      Tags:
+        - { Key: Name, Value: !Sub "${AWS::StackName}-domain" }
+
+  DomainSelfIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref DomainSecurityGroup
+      IpProtocol: "-1"
+      SourceSecurityGroupId: !Ref DomainSecurityGroup
+
+Outputs:
+  VpcId:
+    Value: !Ref VpcId
+    Export: { Name: !Sub "${AWS::StackName}-VpcId" }
+  PrivateSubnetId:
+    Value: !Ref PrivateSubnet
+    Export: { Name: !Sub "${AWS::StackName}-PrivateSubnetId" }
+  DomainSecurityGroupId:
+    Value: !Ref DomainSecurityGroup
+    Export: { Name: !Sub "${AWS::StackName}-DomainSecurityGroupId" }

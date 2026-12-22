@@ -1,0 +1,31 @@
+Baseline of eval/place_eval.py before the country filter (box filter only, image 20261221-164212, 21 December)
+
+query                              area            n    ms  countries (leaks marked *)
+a temple in Cambodia               Cambodia        5  4237  KH KH KH KH TH*
+a castle in France                 France          5   317  DE* FR FR FR FR
+a church in Paris                  Paris           5   394  FR FR FR FR FR
+a castle in Prague                 Prague          3  2033  CZ CZ CZ
+a church in Bavaria                Bavaria         5   201  DE AT* DE CZ* DE
+a castle in Japan                  Japan           5   243  JP JP JP JP JP
+a temple in Kyoto                  Kyoto           5   220  JP JP JP JP JP
+a castle in Scotland               Scotland        5   190  GB GB GB GB GB
+a bridge in London                 London          5   215  GB GB GB GB GB
+a harbor in Hong Kong              Hong Kong SAR   5   231  HK HK HK HK HK
+a church in Reunion                Reunion         0   939
+a church in Russia                 Russia          5   236  LV* CZ* FR* FR* DE*
+a lake in the Alps                 -               5   245  AT PL* AT BG* CH
+a castle in Scandinavia            -               5   322  FI DK SE DE* DK
+a castle at Disneyland             -               5   277  US CO* RU* CZ* FR
+a building in Paris, Texas         -               5   311  DE* US US US US
+a church in Germany                Germany         5   235  CZ* DE CZ* AT* CZ*
+a lake in Switzerland              Switzerland     5  1918  CH IT* CH CH CH
+a mountain in Norway               Norway          5   208  NO NO EE* NO NO
+a cathedral in Spain               Spain           5   218  ES ES ES ES ES
+a mosque in Turkey                 Turkiye         3  1854  TR TR TR
+an old building in Texas           TX              2  2044  US US
+a house in Hawaii                  HI              2  2017  US US
+a bridge in winter                 -               5   221  CZ JP GB BY SE
+a castle in Atlantis               -               5   331  HR KH PL RU PL
+
+results checked: 100, from outside the allowed countries: 22
+(High ms values are cold starts / first calls. The last two queries expect no area, so they are not counted.)

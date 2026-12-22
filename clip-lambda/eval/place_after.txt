@@ -1,0 +1,32 @@
+eval/place_eval.py after the country / region filters and the model step (image 20261221-175705, 21 December). Compare place_baseline.txt (22 of 100 results from outside the allowed countries).
+
+query                              area            n    ms  countries (leaks marked *)
+a temple in Cambodia               Cambodia        4   420  KH KH KH KH
+a castle in France                 France          5   335  FR FR FR FR FR
+a church in Paris                  Paris           5   243  FR FR FR FR FR
+a castle in Prague                 Prague          1  2079  CZ
+a church in Bavaria                Bavaria         5   255  DE DE DE DE DE
+a castle in Japan                  Japan           5   239  JP JP JP JP JP
+a temple in Kyoto                  Kyoto           5   317  JP JP JP JP JP
+a castle in Scotland               Scotland        5   198  GB GB GB GB GB
+a bridge in London                 London          5   210  GB GB GB GB GB
+a harbor in Hong Kong              Hong Kong SAR   5   306  HK HK HK HK HK
+a church in Reunion                Reunion         0  1080
+a church in Russia                 Russia          5   264  RU RU RU RU RU
+a lake in the Alps                 the Alps~       5  1457  AT AT AT CH AT
+a castle in Scandinavia            Scandinavia~    5  1614  DK DK SE SE DK
+a castle at Disneyland             Disneyland~     1  3907  CN
+a building in Paris, Texas         Paris           0   688
+a church in Germany                Germany         5   212  DE DE DE DE DE
+a lake in Switzerland              Switzerland     4  2318  CH CH CH CH
+a mountain in Norway               Norway          5   230  NO NO NO NO NO
+a cathedral in Spain               Spain           5   235  ES ES ES ES ES
+a mosque in Turkey                 Turkiye         2  1857  TR TR
+an old building in Texas           TX              2  1975  US US
+a house in Hawaii                  HI              1  2002  US
+a bridge in winter                 -               5   231  CZ JP GB BY SE
+a castle in Atlantis               -               5  1735  HR KH PL RU PL
+
+results checked: 85, from outside the allowed countries: 0
+(~ = area estimated by the model. Fewer results than before for some queries: the filters are stricter, and the Bedrock image check
+ for weak matches removes photos that do not fit the words. The count of checked results fell from 100 to 85 for these two reasons.)

@@ -1,0 +1,2692 @@
+{
+ "meta": {
+  "judge_model": "amazon.nova-lite-v1:0",
+  "candidates": 6,
+  "vector_index": "clip-vit-b32-cosine",
+  "clip_model": "openai/clip-vit-base-patch32"
+ },
+ "rows": [
+  {
+   "id": "q01",
+   "query": "a photo of a church building",
+   "top": [
+    {
+     "image": "5/005f7c0661f098b1.jpg",
+     "similarity": 0.32409656047821045
+    },
+    {
+     "image": "5/005286d56344cb17.jpg",
+     "similarity": 0.320271372795105
+    },
+    {
+     "image": "2/00255d78bf2759cd.jpg",
+     "similarity": 0.31999796628952026
+    },
+    {
+     "image": "5/005d3a44cd0531f3.jpg",
+     "similarity": 0.31895172595977783
+    },
+    {
+     "image": "1/00169d4d3de711fa.jpg",
+     "similarity": 0.3161790370941162
+    },
+    {
+     "image": "2/0020ef18fb7f473a.jpg",
+     "similarity": 0.3160247802734375
+    },
+    {
+     "image": "5/00594f68b35feed8.jpg",
+     "similarity": 0.3160136938095093
+    },
+    {
+     "image": "2/002aaeaa2376ae56.jpg",
+     "similarity": 0.3159816265106201
+    },
+    {
+     "image": "1/001cf8f12bc7ac0d.jpg",
+     "similarity": 0.3159435987472534
+    },
+    {
+     "image": "5/0059c0beaff39eee.jpg",
+     "similarity": 0.31575584411621094
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/005f7c0661f098b1.jpg",
+     "5/005286d56344cb17.jpg",
+     "2/00255d78bf2759cd.jpg",
+     "5/005d3a44cd0531f3.jpg",
+     "2/0020ef18fb7f473a.jpg"
+    ],
+    "seconds": 2.87
+   }
+  },
+  {
+   "id": "q02",
+   "query": "a photo of a castle",
+   "top": [
+    {
+     "image": "1/0013dc7be27a761e.jpg",
+     "similarity": 0.311951220035553
+    },
+    {
+     "image": "5/0059b34809003e81.jpg",
+     "similarity": 0.31171417236328125
+    },
+    {
+     "image": "5/005f0c80c9c942bd.jpg",
+     "similarity": 0.30393505096435547
+    },
+    {
+     "image": "5/005cd8ac6f17cd92.jpg",
+     "similarity": 0.30151259899139404
+    },
+    {
+     "image": "1/00184e8733c405f6.jpg",
+     "similarity": 0.30037742853164673
+    },
+    {
+     "image": "2/0025284cf5ebabae.jpg",
+     "similarity": 0.2994253635406494
+    },
+    {
+     "image": "1/001055d7be53b44a.jpg",
+     "similarity": 0.2988438606262207
+    },
+    {
+     "image": "1/001bc65138339923.jpg",
+     "similarity": 0.2975289821624756
+    },
+    {
+     "image": "1/00109e24e45b61ca.jpg",
+     "similarity": 0.29719698429107666
+    },
+    {
+     "image": "2/002e114c818ce64c.jpg",
+     "similarity": 0.29715752601623535
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/005cd8ac6f17cd92.jpg",
+     "1/00184e8733c405f6.jpg",
+     "2/0025284cf5ebabae.jpg"
+    ],
+    "seconds": 2.82
+   }
+  },
+  {
+   "id": "q03",
+   "query": "a photo of a museum",
+   "top": [
+    {
+     "image": "5/005a9110d7ae559d.jpg",
+     "similarity": 0.30809664726257324
+    },
+    {
+     "image": "2/002eb7ef3b7bfa9d.jpg",
+     "similarity": 0.30538541078567505
+    },
+    {
+     "image": "2/0026d6aab9d20c78.jpg",
+     "similarity": 0.29685962200164795
+    },
+    {
+     "image": "1/001e3be7e57f710c.jpg",
+     "similarity": 0.29330241680145264
+    },
+    {
+     "image": "1/001b45d4039b677a.jpg",
+     "similarity": 0.29200392961502075
+    },
+    {
+     "image": "1/001eb7808be4d527.jpg",
+     "similarity": 0.28851956129074097
+    },
+    {
+     "image": "1/00123667b0cd724b.jpg",
+     "similarity": 0.2875906229019165
+    },
+    {
+     "image": "2/002da105bdf00836.jpg",
+     "similarity": 0.2871955633163452
+    },
+    {
+     "image": "2/0021bef076023302.jpg",
+     "similarity": 0.28659212589263916
+    },
+    {
+     "image": "2/002c5e6635ec424f.jpg",
+     "similarity": 0.28604036569595337
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/002eb7ef3b7bfa9d.jpg",
+     "2/0026d6aab9d20c78.jpg",
+     "1/001b45d4039b677a.jpg"
+    ],
+    "seconds": 3.03
+   }
+  },
+  {
+   "id": "q04",
+   "query": "a photo of a mountain",
+   "top": [
+    {
+     "image": "1/00118204209ce315.jpg",
+     "similarity": 0.3073492646217346
+    },
+    {
+     "image": "2/002ea401e45aeb25.jpg",
+     "similarity": 0.2973039150238037
+    },
+    {
+     "image": "2/00259969848b3c22.jpg",
+     "similarity": 0.2966570258140564
+    },
+    {
+     "image": "5/005f96df8c157368.jpg",
+     "similarity": 0.29486703872680664
+    },
+    {
+     "image": "2/0021503755b7b6fd.jpg",
+     "similarity": 0.2937862277030945
+    },
+    {
+     "image": "1/001574f21efb4d85.jpg",
+     "similarity": 0.29369616508483887
+    },
+    {
+     "image": "5/005b00066dc940be.jpg",
+     "similarity": 0.2932993769645691
+    },
+    {
+     "image": "1/001e2841bc9ae611.jpg",
+     "similarity": 0.2910134792327881
+    },
+    {
+     "image": "1/0014f25921477632.jpg",
+     "similarity": 0.2909879684448242
+    },
+    {
+     "image": "2/002a23fd3a9e2216.jpg",
+     "similarity": 0.2909296751022339
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/00118204209ce315.jpg",
+     "2/002ea401e45aeb25.jpg",
+     "2/00259969848b3c22.jpg",
+     "5/005f96df8c157368.jpg",
+     "2/0021503755b7b6fd.jpg"
+    ],
+    "seconds": 2.67
+   }
+  },
+  {
+   "id": "q05",
+   "query": "a photo of a lake",
+   "top": [
+    {
+     "image": "1/001902f5936617ec.jpg",
+     "similarity": 0.31136685609817505
+    },
+    {
+     "image": "2/0026605261bbb3a1.jpg",
+     "similarity": 0.3067161440849304
+    },
+    {
+     "image": "5/005060b898937fbd.jpg",
+     "similarity": 0.3010045289993286
+    },
+    {
+     "image": "2/002d022dd6eff825.jpg",
+     "similarity": 0.2998054027557373
+    },
+    {
+     "image": "1/001087b0403a3bb6.jpg",
+     "similarity": 0.299041748046875
+    },
+    {
+     "image": "1/001774d252aaeffe.jpg",
+     "similarity": 0.29682278633117676
+    },
+    {
+     "image": "5/005bc11dd05203e9.jpg",
+     "similarity": 0.29589545726776123
+    },
+    {
+     "image": "1/001bce61479cdc57.jpg",
+     "similarity": 0.2945910096168518
+    },
+    {
+     "image": "1/001051e1769d7d79.jpg",
+     "similarity": 0.29415690898895264
+    },
+    {
+     "image": "2/002d6e5603b695a1.jpg",
+     "similarity": 0.290197491645813
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/001902f5936617ec.jpg",
+     "2/0026605261bbb3a1.jpg",
+     "2/002d022dd6eff825.jpg",
+     "1/001087b0403a3bb6.jpg"
+    ],
+    "seconds": 2.57
+   }
+  },
+  {
+   "id": "q06",
+   "query": "a photo of a park",
+   "top": [
+    {
+     "image": "5/005b037ac7760684.jpg",
+     "similarity": 0.3190140724182129
+    },
+    {
+     "image": "1/0015a397abd52708.jpg",
+     "similarity": 0.3169212341308594
+    },
+    {
+     "image": "1/00148c8a12361a75.jpg",
+     "similarity": 0.31601595878601074
+    },
+    {
+     "image": "5/005e44b0050a4df0.jpg",
+     "similarity": 0.3136754631996155
+    },
+    {
+     "image": "2/002bafdeaca9df3e.jpg",
+     "similarity": 0.30679917335510254
+    },
+    {
+     "image": "2/00210c8388d4453a.jpg",
+     "similarity": 0.3067559003829956
+    },
+    {
+     "image": "2/002ec79a813afa0c.jpg",
+     "similarity": 0.30663275718688965
+    },
+    {
+     "image": "5/0058960046937f52.jpg",
+     "similarity": 0.30578386783599854
+    },
+    {
+     "image": "5/005f2653203510ac.jpg",
+     "similarity": 0.30475103855133057
+    },
+    {
+     "image": "1/001a333af4e3e6f1.jpg",
+     "similarity": 0.3022041916847229
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/005b037ac7760684.jpg",
+     "1/0015a397abd52708.jpg",
+     "5/005e44b0050a4df0.jpg",
+     "2/002bafdeaca9df3e.jpg"
+    ],
+    "seconds": 2.82
+   }
+  },
+  {
+   "id": "q07",
+   "query": "a photo of a botanical garden",
+   "top": [
+    {
+     "image": "1/001a333af4e3e6f1.jpg",
+     "similarity": 0.3256898522377014
+    },
+    {
+     "image": "5/005f2653203510ac.jpg",
+     "similarity": 0.3212597370147705
+    },
+    {
+     "image": "1/0015a397abd52708.jpg",
+     "similarity": 0.31156957149505615
+    },
+    {
+     "image": "1/001160e0f1b53207.jpg",
+     "similarity": 0.3103675842285156
+    },
+    {
+     "image": "1/001654acf394792b.jpg",
+     "similarity": 0.3097546100616455
+    },
+    {
+     "image": "5/0053c636328d4ee7.jpg",
+     "similarity": 0.3087851405143738
+    },
+    {
+     "image": "2/0029b2c7f07ef257.jpg",
+     "similarity": 0.30809783935546875
+    },
+    {
+     "image": "5/005bd7a514a305a4.jpg",
+     "similarity": 0.3074190616607666
+    },
+    {
+     "image": "5/005638f875e5a44e.jpg",
+     "similarity": 0.30510884523391724
+    },
+    {
+     "image": "1/001212efac5ec39e.jpg",
+     "similarity": 0.3046870231628418
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/001a333af4e3e6f1.jpg",
+     "1/0015a397abd52708.jpg",
+     "1/001160e0f1b53207.jpg",
+     "1/001654acf394792b.jpg"
+    ],
+    "seconds": 2.7
+   }
+  },
+  {
+   "id": "q08",
+   "query": "a photo of a cemetery",
+   "top": [
+    {
+     "image": "1/0010bc431b7cb8eb.jpg",
+     "similarity": 0.3231678605079651
+    },
+    {
+     "image": "5/00586447b046e0b9.jpg",
+     "similarity": 0.3209362030029297
+    },
+    {
+     "image": "5/005af542281ae59d.jpg",
+     "similarity": 0.3201448917388916
+    },
+    {
+     "image": "2/0026b79f6d656de6.jpg",
+     "similarity": 0.31874513626098633
+    },
+    {
+     "image": "2/00293e1239870a57.jpg",
+     "similarity": 0.3178364634513855
+    },
+    {
+     "image": "5/0057b57842610dce.jpg",
+     "similarity": 0.314089298248291
+    },
+    {
+     "image": "2/0026011a488fd99e.jpg",
+     "similarity": 0.31147336959838867
+    },
+    {
+     "image": "5/0054de9d29fdc0c2.jpg",
+     "similarity": 0.31138473749160767
+    },
+    {
+     "image": "1/001cac8478bad0d5.jpg",
+     "similarity": 0.31128382682800293
+    },
+    {
+     "image": "2/00202f132d901824.jpg",
+     "similarity": 0.31031596660614014
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/0010bc431b7cb8eb.jpg",
+     "5/00586447b046e0b9.jpg",
+     "2/0026b79f6d656de6.jpg",
+     "2/00293e1239870a57.jpg",
+     "5/0057b57842610dce.jpg"
+    ],
+    "seconds": 3.3
+   }
+  },
+  {
+   "id": "q09",
+   "query": "a photo of an island",
+   "top": [
+    {
+     "image": "2/0028945b8ddb432d.jpg",
+     "similarity": 0.3331998586654663
+    },
+    {
+     "image": "1/001d685511497581.jpg",
+     "similarity": 0.3119230270385742
+    },
+    {
+     "image": "2/002a517bcfe88d47.jpg",
+     "similarity": 0.30445653200149536
+    },
+    {
+     "image": "5/0051389dfebcc644.jpg",
+     "similarity": 0.30415135622024536
+    },
+    {
+     "image": "2/0028f7b88317112e.jpg",
+     "similarity": 0.29916995763778687
+    },
+    {
+     "image": "1/001ba728b585cc5c.jpg",
+     "similarity": 0.29492509365081787
+    },
+    {
+     "image": "1/001063e68e563665.jpg",
+     "similarity": 0.29309558868408203
+    },
+    {
+     "image": "5/005c25fef04e558e.jpg",
+     "similarity": 0.2902637720108032
+    },
+    {
+     "image": "2/00285b254896af32.jpg",
+     "similarity": 0.28638195991516113
+    },
+    {
+     "image": "1/001a0592a070e3cb.jpg",
+     "similarity": 0.28493213653564453
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/0028945b8ddb432d.jpg",
+     "1/001d685511497581.jpg",
+     "2/002a517bcfe88d47.jpg",
+     "5/0051389dfebcc644.jpg"
+    ],
+    "seconds": 2.47
+   }
+  },
+  {
+   "id": "q10",
+   "query": "a photo of an archaeological site",
+   "top": [
+    {
+     "image": "1/001e289a6aecd023.jpg",
+     "similarity": 0.3321341276168823
+    },
+    {
+     "image": "5/005f5899c878229e.jpg",
+     "similarity": 0.32066869735717773
+    },
+    {
+     "image": "2/002716c73cb111ef.jpg",
+     "similarity": 0.317943811416626
+    },
+    {
+     "image": "5/00567797feb21f16.jpg",
+     "similarity": 0.3166147470474243
+    },
+    {
+     "image": "5/005977e053f6e5f6.jpg",
+     "similarity": 0.31458038091659546
+    },
+    {
+     "image": "1/0018b391e14cf191.jpg",
+     "similarity": 0.3118506669998169
+    },
+    {
+     "image": "2/0024f9f62fd18c71.jpg",
+     "similarity": 0.3082839250564575
+    },
+    {
+     "image": "2/002a6832eae993c5.jpg",
+     "similarity": 0.3082282543182373
+    },
+    {
+     "image": "2/0022e252122d995f.jpg",
+     "similarity": 0.30775249004364014
+    },
+    {
+     "image": "1/0019eb5837c10524.jpg",
+     "similarity": 0.30775219202041626
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/001e289a6aecd023.jpg",
+     "5/005f5899c878229e.jpg",
+     "1/0018b391e14cf191.jpg"
+    ],
+    "seconds": 3.23
+   }
+  },
+  {
+   "id": "q11",
+   "query": "a photo of a monastery",
+   "top": [
+    {
+     "image": "5/0051c9fd85bbb2ba.jpg",
+     "similarity": 0.3180224895477295
+    },
+    {
+     "image": "2/00257bc29f843a29.jpg",
+     "similarity": 0.31764018535614014
+    },
+    {
+     "image": "5/0050c4cb64b7bf03.jpg",
+     "similarity": 0.3123612403869629
+    },
+    {
+     "image": "5/005933d13eec6139.jpg",
+     "similarity": 0.3121582269668579
+    },
+    {
+     "image": "5/00541b47a7c7e72a.jpg",
+     "similarity": 0.31162726879119873
+    },
+    {
+     "image": "2/002ed6f53fb591c2.jpg",
+     "similarity": 0.30997300148010254
+    },
+    {
+     "image": "1/001547406384e46d.jpg",
+     "similarity": 0.3091634511947632
+    },
+    {
+     "image": "2/002604b08e7d9169.jpg",
+     "similarity": 0.3077002763748169
+    },
+    {
+     "image": "2/002808ba09a76162.jpg",
+     "similarity": 0.3075159788131714
+    },
+    {
+     "image": "5/0051ee7f3632597c.jpg",
+     "similarity": 0.3074973225593567
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/0051c9fd85bbb2ba.jpg",
+     "5/0050c4cb64b7bf03.jpg",
+     "2/002ed6f53fb591c2.jpg"
+    ],
+    "seconds": 2.82
+   }
+  },
+  {
+   "id": "q12",
+   "query": "a photo of a mountain range",
+   "top": [
+    {
+     "image": "1/00118204209ce315.jpg",
+     "similarity": 0.305614709854126
+    },
+    {
+     "image": "1/0014f25921477632.jpg",
+     "similarity": 0.3017764091491699
+    },
+    {
+     "image": "2/00259969848b3c22.jpg",
+     "similarity": 0.30175912380218506
+    },
+    {
+     "image": "5/0056c53dc851c7cb.jpg",
+     "similarity": 0.3017578125
+    },
+    {
+     "image": "5/0051df3e081a4826.jpg",
+     "similarity": 0.2985627055168152
+    },
+    {
+     "image": "5/005c0245de5748ce.jpg",
+     "similarity": 0.2959502935409546
+    },
+    {
+     "image": "1/001bac89e7e89ab5.jpg",
+     "similarity": 0.2951529026031494
+    },
+    {
+     "image": "2/002ea401e45aeb25.jpg",
+     "similarity": 0.29475152492523193
+    },
+    {
+     "image": "1/001052e3d6610aa4.jpg",
+     "similarity": 0.294439435005188
+    },
+    {
+     "image": "1/001e2841bc9ae611.jpg",
+     "similarity": 0.29123109579086304
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/00118204209ce315.jpg",
+     "2/00259969848b3c22.jpg",
+     "5/0056c53dc851c7cb.jpg",
+     "5/005c0245de5748ce.jpg"
+    ],
+    "seconds": 2.32
+   }
+  },
+  {
+   "id": "q13",
+   "query": "a photo of a palace",
+   "top": [
+    {
+     "image": "2/002bcfc77cb7a52b.jpg",
+     "similarity": 0.30006206035614014
+    },
+    {
+     "image": "5/005b58e1c271a3de.jpg",
+     "similarity": 0.2948049306869507
+    },
+    {
+     "image": "5/005c98f3a2174648.jpg",
+     "similarity": 0.2946460247039795
+    },
+    {
+     "image": "1/0010e04da8abee9b.jpg",
+     "similarity": 0.2932828664779663
+    },
+    {
+     "image": "1/001b2bd1a0be0463.jpg",
+     "similarity": 0.2927098274230957
+    },
+    {
+     "image": "1/001c353bae081b2c.jpg",
+     "similarity": 0.2917088270187378
+    },
+    {
+     "image": "2/002610a16719b7ab.jpg",
+     "similarity": 0.2899686098098755
+    },
+    {
+     "image": "5/005e96b69cbd58eb.jpg",
+     "similarity": 0.2894878387451172
+    },
+    {
+     "image": "1/001aba25c756b0f5.jpg",
+     "similarity": 0.28768301010131836
+    },
+    {
+     "image": "5/005a2a824070c54b.jpg",
+     "similarity": 0.2873951196670532
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/002bcfc77cb7a52b.jpg",
+     "5/005b58e1c271a3de.jpg",
+     "5/005c98f3a2174648.jpg",
+     "1/001b2bd1a0be0463.jpg"
+    ],
+    "seconds": 2.52
+   }
+  },
+  {
+   "id": "q14",
+   "query": "a photo of an art museum",
+   "top": [
+    {
+     "image": "2/0026d6aab9d20c78.jpg",
+     "similarity": 0.2964690923690796
+    },
+    {
+     "image": "5/005a9110d7ae559d.jpg",
+     "similarity": 0.29370254278182983
+    },
+    {
+     "image": "2/002eb7ef3b7bfa9d.jpg",
+     "similarity": 0.2931327819824219
+    },
+    {
+     "image": "2/002c5e6635ec424f.jpg",
+     "similarity": 0.28192973136901855
+    },
+    {
+     "image": "1/001e3be7e57f710c.jpg",
+     "similarity": 0.274499773979187
+    },
+    {
+     "image": "2/002da105bdf00836.jpg",
+     "similarity": 0.2742154598236084
+    },
+    {
+     "image": "1/0013da3d1636d69f.jpg",
+     "similarity": 0.27113449573516846
+    },
+    {
+     "image": "2/00227cb86bfb8484.jpg",
+     "similarity": 0.2685675621032715
+    },
+    {
+     "image": "1/001414a63c8cedd3.jpg",
+     "similarity": 0.2667984366416931
+    },
+    {
+     "image": "5/00584d9a7ada5495.jpg",
+     "similarity": 0.2667652368545532
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/0026d6aab9d20c78.jpg",
+     "2/002eb7ef3b7bfa9d.jpg",
+     "1/001e3be7e57f710c.jpg"
+    ],
+    "seconds": 2.49
+   }
+  },
+  {
+   "id": "q15",
+   "query": "a photo of a square",
+   "top": [
+    {
+     "image": "1/001897a395df106d.jpg",
+     "similarity": 0.28599870204925537
+    },
+    {
+     "image": "5/0050a60bc8f354cb.jpg",
+     "similarity": 0.28321611881256104
+    },
+    {
+     "image": "5/005bd7a514a305a4.jpg",
+     "similarity": 0.28252094984054565
+    },
+    {
+     "image": "5/0059ca6b6490c308.jpg",
+     "similarity": 0.2815495729446411
+    },
+    {
+     "image": "1/001f1e20eba703d6.jpg",
+     "similarity": 0.28135669231414795
+    },
+    {
+     "image": "2/0028c19ef82a12ad.jpg",
+     "similarity": 0.2812352180480957
+    },
+    {
+     "image": "1/00196adb56c19227.jpg",
+     "similarity": 0.2797185778617859
+    },
+    {
+     "image": "5/005fa8c9abfafd44.jpg",
+     "similarity": 0.2795412540435791
+    },
+    {
+     "image": "1/00144606055f4b63.jpg",
+     "similarity": 0.279269278049469
+    },
+    {
+     "image": "2/00265c26982bda8c.jpg",
+     "similarity": 0.27767133712768555
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/001f1e20eba703d6.jpg"
+    ],
+    "seconds": 2.63
+   }
+  },
+  {
+   "id": "q16",
+   "query": "a photo of a fort",
+   "top": [
+    {
+     "image": "2/002d4dc5b83206ab.jpg",
+     "similarity": 0.3117917776107788
+    },
+    {
+     "image": "1/00142e34a4403cac.jpg",
+     "similarity": 0.30358874797821045
+    },
+    {
+     "image": "2/002fcff4a848514d.jpg",
+     "similarity": 0.3022857904434204
+    },
+    {
+     "image": "1/001100559fd38d58.jpg",
+     "similarity": 0.2994648218154907
+    },
+    {
+     "image": "5/00558b3d7eaf9e4f.jpg",
+     "similarity": 0.2958061695098877
+    },
+    {
+     "image": "2/0020a6ea24c6de43.jpg",
+     "similarity": 0.29466909170150757
+    },
+    {
+     "image": "2/002e0579e8d08dfb.jpg",
+     "similarity": 0.29378724098205566
+    },
+    {
+     "image": "1/0019eb5837c10524.jpg",
+     "similarity": 0.2928130626678467
+    },
+    {
+     "image": "5/005f28c353234c89.jpg",
+     "similarity": 0.29259979724884033
+    },
+    {
+     "image": "5/0051221bb9c87642.jpg",
+     "similarity": 0.29200172424316406
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/002d4dc5b83206ab.jpg",
+     "1/00142e34a4403cac.jpg",
+     "2/002fcff4a848514d.jpg",
+     "1/001100559fd38d58.jpg",
+     "5/00558b3d7eaf9e4f.jpg"
+    ],
+    "seconds": 2.2
+   }
+  },
+  {
+   "id": "q17",
+   "query": "a photo of a parish church",
+   "top": [
+    {
+     "image": "5/005bf9f25b70b14b.jpg",
+     "similarity": 0.33475160598754883
+    },
+    {
+     "image": "5/00515bc33a322ecd.jpg",
+     "similarity": 0.3267132043838501
+    },
+    {
+     "image": "2/002aaeaa2376ae56.jpg",
+     "similarity": 0.3245887756347656
+    },
+    {
+     "image": "1/001390a994e02182.jpg",
+     "similarity": 0.3240947127342224
+    },
+    {
+     "image": "2/0029dfd37f9bccc2.jpg",
+     "similarity": 0.32389676570892334
+    },
+    {
+     "image": "5/00525b1f3d206dd6.jpg",
+     "similarity": 0.32369136810302734
+    },
+    {
+     "image": "2/00268eb4933f9f20.jpg",
+     "similarity": 0.3234032392501831
+    },
+    {
+     "image": "5/005286d56344cb17.jpg",
+     "similarity": 0.32334375381469727
+    },
+    {
+     "image": "5/005b35f122ce8c7c.jpg",
+     "similarity": 0.32235389947891235
+    },
+    {
+     "image": "1/001be437b8660f81.jpg",
+     "similarity": 0.32199859619140625
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/005bf9f25b70b14b.jpg",
+     "5/00515bc33a322ecd.jpg",
+     "1/001390a994e02182.jpg",
+     "2/0029dfd37f9bccc2.jpg",
+     "5/00525b1f3d206dd6.jpg"
+    ],
+    "seconds": 2.51
+   }
+  },
+  {
+   "id": "q18",
+   "query": "a photo of a cathedral",
+   "top": [
+    {
+     "image": "1/0014c30ade7899db.jpg",
+     "similarity": 0.30317091941833496
+    },
+    {
+     "image": "5/00567da280c0806d.jpg",
+     "similarity": 0.29877525568008423
+    },
+    {
+     "image": "5/0055f192375f4c8a.jpg",
+     "similarity": 0.2983216643333435
+    },
+    {
+     "image": "1/0017a435c62b31bc.jpg",
+     "similarity": 0.29806357622146606
+    },
+    {
+     "image": "5/0052de077d74e50f.jpg",
+     "similarity": 0.2968391180038452
+    },
+    {
+     "image": "1/0013f7ba67e612b8.jpg",
+     "similarity": 0.29425668716430664
+    },
+    {
+     "image": "5/005e4766599ef6c7.jpg",
+     "similarity": 0.29423701763153076
+    },
+    {
+     "image": "5/005aafade05f9b40.jpg",
+     "similarity": 0.29373180866241455
+    },
+    {
+     "image": "5/0059813d1eab2297.jpg",
+     "similarity": 0.2931066155433655
+    },
+    {
+     "image": "1/0013b6622d38c229.jpg",
+     "similarity": 0.2898184061050415
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/0014c30ade7899db.jpg",
+     "5/00567da280c0806d.jpg",
+     "1/0017a435c62b31bc.jpg",
+     "1/0013f7ba67e612b8.jpg"
+    ],
+    "seconds": 2.35
+   }
+  },
+  {
+   "id": "q19",
+   "query": "a photo of a national park",
+   "top": [
+    {
+     "image": "5/0058837a4f0743b5.jpg",
+     "similarity": 0.2986525297164917
+    },
+    {
+     "image": "5/005b00066dc940be.jpg",
+     "similarity": 0.29774367809295654
+    },
+    {
+     "image": "5/0051df3e081a4826.jpg",
+     "similarity": 0.2976783514022827
+    },
+    {
+     "image": "1/001bac89e7e89ab5.jpg",
+     "similarity": 0.2890162467956543
+    },
+    {
+     "image": "1/001b399ba402f4f3.jpg",
+     "similarity": 0.28848373889923096
+    },
+    {
+     "image": "5/00554ffa5a723519.jpg",
+     "similarity": 0.2882215976715088
+    },
+    {
+     "image": "2/002e44e57e500e7f.jpg",
+     "similarity": 0.28607988357543945
+    },
+    {
+     "image": "5/00545ba88ef5d2a0.jpg",
+     "similarity": 0.2859842777252197
+    },
+    {
+     "image": "1/0015eaa6c30b7e86.jpg",
+     "similarity": 0.2858327031135559
+    },
+    {
+     "image": "5/0052e66321045dc4.jpg",
+     "similarity": 0.28439152240753174
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/0058837a4f0743b5.jpg",
+     "5/005b00066dc940be.jpg",
+     "5/00554ffa5a723519.jpg"
+    ],
+    "seconds": 2.24
+   }
+  },
+  {
+   "id": "q20",
+   "query": "a photo of an architectural structure",
+   "top": [
+    {
+     "image": "1/00144606055f4b63.jpg",
+     "similarity": 0.311562180519104
+    },
+    {
+     "image": "2/00281b5ed4890f8b.jpg",
+     "similarity": 0.3078209161758423
+    },
+    {
+     "image": "1/0016f304f6fc494a.jpg",
+     "similarity": 0.3078165054321289
+    },
+    {
+     "image": "1/001aba25c756b0f5.jpg",
+     "similarity": 0.30504512786865234
+    },
+    {
+     "image": "2/002e2c1d32d3b449.jpg",
+     "similarity": 0.30454909801483154
+    },
+    {
+     "image": "1/001ea1ac43909e22.jpg",
+     "similarity": 0.30304384231567383
+    },
+    {
+     "image": "2/002bfacaad4d197a.jpg",
+     "similarity": 0.30281001329421997
+    },
+    {
+     "image": "5/00590206a922ae34.jpg",
+     "similarity": 0.3014601469039917
+    },
+    {
+     "image": "5/0058e8a6446f3cd6.jpg",
+     "similarity": 0.30051982402801514
+    },
+    {
+     "image": "1/001652736919b0da.jpg",
+     "similarity": 0.29873180389404297
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/00144606055f4b63.jpg",
+     "1/0016f304f6fc494a.jpg",
+     "1/001aba25c756b0f5.jpg",
+     "2/002e2c1d32d3b449.jpg",
+     "1/001ea1ac43909e22.jpg"
+    ],
+    "seconds": 2.43
+   }
+  },
+  {
+   "id": "q21",
+   "query": "a photo of a river",
+   "top": [
+    {
+     "image": "2/002dcfd7be4aa263.jpg",
+     "similarity": 0.29664576053619385
+    },
+    {
+     "image": "5/00590264af61a233.jpg",
+     "similarity": 0.2936697006225586
+    },
+    {
+     "image": "1/001db35b204ea61d.jpg",
+     "similarity": 0.29242151975631714
+    },
+    {
+     "image": "2/002eb60733f38829.jpg",
+     "similarity": 0.28987419605255127
+    },
+    {
+     "image": "5/0050901d50a1adf7.jpg",
+     "similarity": 0.2872875928878784
+    },
+    {
+     "image": "1/001d9173f7e2460b.jpg",
+     "similarity": 0.28724217414855957
+    },
+    {
+     "image": "5/0058c0b5f1ad066c.jpg",
+     "similarity": 0.28431808948516846
+    },
+    {
+     "image": "1/001cc1d955e4f5ac.jpg",
+     "similarity": 0.2838616967201233
+    },
+    {
+     "image": "2/0025ec1d3c92dd8f.jpg",
+     "similarity": 0.28327476978302
+    },
+    {
+     "image": "2/00209fe4c2238911.jpg",
+     "similarity": 0.2831389904022217
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/00590264af61a233.jpg",
+     "1/001db35b204ea61d.jpg",
+     "2/002eb60733f38829.jpg",
+     "5/0050901d50a1adf7.jpg",
+     "1/001d9173f7e2460b.jpg"
+    ],
+    "seconds": 3.02
+   }
+  },
+  {
+   "id": "q22",
+   "query": "a photo of a lighthouse",
+   "top": [
+    {
+     "image": "2/0020f6e1ce7ccea7.jpg",
+     "similarity": 0.31846940517425537
+    },
+    {
+     "image": "5/005c1228d36cc2ad.jpg",
+     "similarity": 0.31724607944488525
+    },
+    {
+     "image": "5/00508384cce852ba.jpg",
+     "similarity": 0.315601110458374
+    },
+    {
+     "image": "5/005007228148ec43.jpg",
+     "similarity": 0.3122826814651489
+    },
+    {
+     "image": "5/0054eb00f6df2623.jpg",
+     "similarity": 0.30757343769073486
+    },
+    {
+     "image": "5/0054c25cac45e4e8.jpg",
+     "similarity": 0.30514395236968994
+    },
+    {
+     "image": "5/005c25fef04e558e.jpg",
+     "similarity": 0.30154192447662354
+    },
+    {
+     "image": "2/002b46d93836f9d9.jpg",
+     "similarity": 0.2904658317565918
+    },
+    {
+     "image": "1/0019928149da6d76.jpg",
+     "similarity": 0.2901098132133484
+    },
+    {
+     "image": "1/0013e411f114adfb.jpg",
+     "similarity": 0.2866896390914917
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/0020f6e1ce7ccea7.jpg",
+     "5/005c1228d36cc2ad.jpg",
+     "5/00508384cce852ba.jpg",
+     "5/0054eb00f6df2623.jpg",
+     "5/0054c25cac45e4e8.jpg"
+    ],
+    "seconds": 2.62
+   }
+  },
+  {
+   "id": "q23",
+   "query": "a photo of a skyscraper",
+   "top": [
+    {
+     "image": "1/00161a684d8daf26.jpg",
+     "similarity": 0.3259483575820923
+    },
+    {
+     "image": "1/001cb9c19aa7b3ab.jpg",
+     "similarity": 0.3117082118988037
+    },
+    {
+     "image": "1/0013098153b90239.jpg",
+     "similarity": 0.3087058663368225
+    },
+    {
+     "image": "1/001747c6906e1a29.jpg",
+     "similarity": 0.30693280696868896
+    },
+    {
+     "image": "5/005866205e5a834f.jpg",
+     "similarity": 0.3061943054199219
+    },
+    {
+     "image": "2/002fa79396c8f618.jpg",
+     "similarity": 0.3017612099647522
+    },
+    {
+     "image": "1/00153a98432bb10e.jpg",
+     "similarity": 0.30076688528060913
+    },
+    {
+     "image": "1/00154ea961f08b10.jpg",
+     "similarity": 0.29815298318862915
+    },
+    {
+     "image": "1/0010e4be63bf29bf.jpg",
+     "similarity": 0.2964893579483032
+    },
+    {
+     "image": "5/00502d9188ae89ff.jpg",
+     "similarity": 0.29547321796417236
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/00161a684d8daf26.jpg",
+     "1/001cb9c19aa7b3ab.jpg",
+     "1/0013098153b90239.jpg",
+     "5/005866205e5a834f.jpg",
+     "2/002fa79396c8f618.jpg"
+    ],
+    "seconds": 2.31
+   }
+  },
+  {
+   "id": "q24",
+   "query": "a photo of a zoo",
+   "top": [
+    {
+     "image": "1/001afec008108f1f.jpg",
+     "similarity": 0.3110305070877075
+    },
+    {
+     "image": "5/00529982f8bed6c6.jpg",
+     "similarity": 0.30386072397232056
+    },
+    {
+     "image": "5/0055d958de33d681.jpg",
+     "similarity": 0.2950630187988281
+    },
+    {
+     "image": "5/005a69e135dd84db.jpg",
+     "similarity": 0.2892519235610962
+    },
+    {
+     "image": "5/005f2653203510ac.jpg",
+     "similarity": 0.28763508796691895
+    },
+    {
+     "image": "2/002e44f5237c3e44.jpg",
+     "similarity": 0.28742527961730957
+    },
+    {
+     "image": "1/0017c0dac9ca2b39.jpg",
+     "similarity": 0.2861747145652771
+    },
+    {
+     "image": "1/001ecec7e1fe8823.jpg",
+     "similarity": 0.2848290205001831
+    },
+    {
+     "image": "5/005d2d1aa1c0e293.jpg",
+     "similarity": 0.28477799892425537
+    },
+    {
+     "image": "2/00210c8388d4453a.jpg",
+     "similarity": 0.2806093692779541
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/001afec008108f1f.jpg",
+     "5/0055d958de33d681.jpg",
+     "5/005a69e135dd84db.jpg",
+     "2/002e44f5237c3e44.jpg"
+    ],
+    "seconds": 2.52
+   }
+  },
+  {
+   "id": "q25",
+   "query": "a photo of a Buddhist temple",
+   "top": [
+    {
+     "image": "1/0013912f6886c4a5.jpg",
+     "similarity": 0.3243299126625061
+    },
+    {
+     "image": "1/0010e04da8abee9b.jpg",
+     "similarity": 0.31864994764328003
+    },
+    {
+     "image": "1/00150973ff8d7ef6.jpg",
+     "similarity": 0.3110020160675049
+    },
+    {
+     "image": "2/0020d25649d00fd7.jpg",
+     "similarity": 0.30951595306396484
+    },
+    {
+     "image": "5/005c4cda022d597b.jpg",
+     "similarity": 0.30917656421661377
+    },
+    {
+     "image": "2/0027895129f5e1a6.jpg",
+     "similarity": 0.30724436044692993
+    },
+    {
+     "image": "5/00545370e9598de8.jpg",
+     "similarity": 0.3066023588180542
+    },
+    {
+     "image": "1/001e698ecd4d8460.jpg",
+     "similarity": 0.3062490224838257
+    },
+    {
+     "image": "1/0016f304f6fc494a.jpg",
+     "similarity": 0.3049294948577881
+    },
+    {
+     "image": "5/0054122a28c3718d.jpg",
+     "similarity": 0.30470746755599976
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/0010e04da8abee9b.jpg",
+     "1/00150973ff8d7ef6.jpg",
+     "2/0020d25649d00fd7.jpg",
+     "5/005c4cda022d597b.jpg"
+    ],
+    "seconds": 2.37
+   }
+  },
+  {
+   "id": "q26",
+   "query": "Bayon",
+   "top": [
+    {
+     "image": "1/001f7aea9cb982ed.jpg",
+     "similarity": 0.3393383026123047
+    },
+    {
+     "image": "2/002a575f885e097d.jpg",
+     "similarity": 0.31435877084732056
+    },
+    {
+     "image": "5/0058d77bc0a4f630.jpg",
+     "similarity": 0.30163878202438354
+    },
+    {
+     "image": "2/00274275342bc825.jpg",
+     "similarity": 0.29108428955078125
+    },
+    {
+     "image": "1/001dcc5fcb42d2a0.jpg",
+     "similarity": 0.28418898582458496
+    },
+    {
+     "image": "1/0016fe4e7cbb1f04.jpg",
+     "similarity": 0.2706942558288574
+    },
+    {
+     "image": "5/00523632001910f5.jpg",
+     "similarity": 0.27030420303344727
+    },
+    {
+     "image": "2/002075bef2a01106.jpg",
+     "similarity": 0.2699817419052124
+    },
+    {
+     "image": "5/0057f4924ea11924.jpg",
+     "similarity": 0.26537126302719116
+    },
+    {
+     "image": "5/00528528ed75104f.jpg",
+     "similarity": 0.26317161321640015
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/001f7aea9cb982ed.jpg",
+     "1/001dcc5fcb42d2a0.jpg"
+    ],
+    "seconds": 2.71
+   }
+  },
+  {
+   "id": "q27",
+   "query": "Warsaw Uprising Monument",
+   "top": [
+    {
+     "image": "5/005faf82f5110028.jpg",
+     "similarity": 0.35222625732421875
+    },
+    {
+     "image": "5/005c3565783844a3.jpg",
+     "similarity": 0.34871435165405273
+    },
+    {
+     "image": "5/005fa8c9abfafd44.jpg",
+     "similarity": 0.3176276683807373
+    },
+    {
+     "image": "5/00516f79b91ce304.jpg",
+     "similarity": 0.31585872173309326
+    },
+    {
+     "image": "1/0013cc3521446d91.jpg",
+     "similarity": 0.30853188037872314
+    },
+    {
+     "image": "2/00206db8f20938ff.jpg",
+     "similarity": 0.3067319393157959
+    },
+    {
+     "image": "2/002ff5f4fec9f3a4.jpg",
+     "similarity": 0.30554425716400146
+    },
+    {
+     "image": "2/00207ed4e0a14259.jpg",
+     "similarity": 0.304196834564209
+    },
+    {
+     "image": "5/00510b28c61b36ea.jpg",
+     "similarity": 0.30358004570007324
+    },
+    {
+     "image": "2/002eef72ee722b93.jpg",
+     "similarity": 0.30349135398864746
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/005faf82f5110028.jpg",
+     "5/005c3565783844a3.jpg"
+    ],
+    "seconds": 2.93
+   }
+  },
+  {
+   "id": "q28",
+   "query": "Botanical Garden Jevremovac",
+   "top": [
+    {
+     "image": "5/005bdcd9c6bf7c86.jpg",
+     "similarity": 0.32110530138015747
+    },
+    {
+     "image": "2/0020c8074cc9bdfb.jpg",
+     "similarity": 0.31339943408966064
+    },
+    {
+     "image": "5/00575e870647b87c.jpg",
+     "similarity": 0.3101745843887329
+    },
+    {
+     "image": "1/001a333af4e3e6f1.jpg",
+     "similarity": 0.30969464778900146
+    },
+    {
+     "image": "2/00240af6f682092e.jpg",
+     "similarity": 0.3078582286834717
+    },
+    {
+     "image": "2/00210c8388d4453a.jpg",
+     "similarity": 0.3045414686203003
+    },
+    {
+     "image": "5/005638f875e5a44e.jpg",
+     "similarity": 0.302504301071167
+    },
+    {
+     "image": "2/002f85fd6dee59f7.jpg",
+     "similarity": 0.29923880100250244
+    },
+    {
+     "image": "5/0053cb685ae529fb.jpg",
+     "similarity": 0.29796910285949707
+    },
+    {
+     "image": "5/005d5eb718cf90fe.jpg",
+     "similarity": 0.2976897358894348
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/001a333af4e3e6f1.jpg",
+     "2/00240af6f682092e.jpg"
+    ],
+    "seconds": 2.66
+   }
+  },
+  {
+   "id": "q29",
+   "query": "Daulatabad, Maharashtra",
+   "top": [
+    {
+     "image": "1/00196b00697689e9.jpg",
+     "similarity": 0.31485772132873535
+    },
+    {
+     "image": "5/005fe2bc3a4d6e80.jpg",
+     "similarity": 0.3118497133255005
+    },
+    {
+     "image": "2/0029cd71fcd4142a.jpg",
+     "similarity": 0.3078041076660156
+    },
+    {
+     "image": "1/001aba25c756b0f5.jpg",
+     "similarity": 0.30608487129211426
+    },
+    {
+     "image": "1/001202f008e54327.jpg",
+     "similarity": 0.30502045154571533
+    },
+    {
+     "image": "1/0019eb5837c10524.jpg",
+     "similarity": 0.30281734466552734
+    },
+    {
+     "image": "5/005d688212725e9f.jpg",
+     "similarity": 0.30223405361175537
+    },
+    {
+     "image": "1/00127426c37a22a8.jpg",
+     "similarity": 0.29554933309555054
+    },
+    {
+     "image": "1/0013fa991c8158d1.jpg",
+     "similarity": 0.2950650453567505
+    },
+    {
+     "image": "2/00264ebd7fc65df8.jpg",
+     "similarity": 0.29214686155319214
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/00196b00697689e9.jpg",
+     "2/0029cd71fcd4142a.jpg",
+     "1/001202f008e54327.jpg"
+    ],
+    "seconds": 2.59
+   }
+  },
+  {
+   "id": "q30",
+   "query": "Chhatrapati Shivaji Terminus (formerly Victoria Terminus)",
+   "top": [
+    {
+     "image": "1/00180d6d7229538c.jpg",
+     "similarity": 0.37154096364974976
+    },
+    {
+     "image": "1/001bfbbb4a58ac10.jpg",
+     "similarity": 0.28812605142593384
+    },
+    {
+     "image": "1/0016bfef98050e01.jpg",
+     "similarity": 0.2742820978164673
+    },
+    {
+     "image": "5/00576c22c241def1.jpg",
+     "similarity": 0.2735547423362732
+    },
+    {
+     "image": "2/002bddf7b8499632.jpg",
+     "similarity": 0.269741415977478
+    },
+    {
+     "image": "1/0010089264bb0573.jpg",
+     "similarity": 0.26762259006500244
+    },
+    {
+     "image": "1/0017fae355a6c360.jpg",
+     "similarity": 0.2571197748184204
+    },
+    {
+     "image": "2/0026ef021105c7ec.jpg",
+     "similarity": 0.2536492347717285
+    },
+    {
+     "image": "2/0025459c25c8fe09.jpg",
+     "similarity": 0.24875187873840332
+    },
+    {
+     "image": "2/0027f193f0e4f34d.jpg",
+     "similarity": 0.24473083019256592
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/00180d6d7229538c.jpg"
+    ],
+    "seconds": 2.39
+   }
+  },
+  {
+   "id": "q31",
+   "query": "Botanical Garden in Iași",
+   "top": [
+    {
+     "image": "1/001a333af4e3e6f1.jpg",
+     "similarity": 0.3148815631866455
+    },
+    {
+     "image": "2/00240af6f682092e.jpg",
+     "similarity": 0.31009018421173096
+    },
+    {
+     "image": "5/005bdcd9c6bf7c86.jpg",
+     "similarity": 0.3087683320045471
+    },
+    {
+     "image": "2/0020c8074cc9bdfb.jpg",
+     "similarity": 0.3059033155441284
+    },
+    {
+     "image": "5/00575e870647b87c.jpg",
+     "similarity": 0.30462968349456787
+    },
+    {
+     "image": "2/002a775534ab1b01.jpg",
+     "similarity": 0.30393391847610474
+    },
+    {
+     "image": "2/00210c8388d4453a.jpg",
+     "similarity": 0.3002830743789673
+    },
+    {
+     "image": "1/0018119e0bbb5b4e.jpg",
+     "similarity": 0.2999844551086426
+    },
+    {
+     "image": "5/005f2653203510ac.jpg",
+     "similarity": 0.2997633218765259
+    },
+    {
+     "image": "5/005b58e1c271a3de.jpg",
+     "similarity": 0.29826676845550537
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/00240af6f682092e.jpg",
+     "5/005bdcd9c6bf7c86.jpg"
+    ],
+    "seconds": 2.52
+   }
+  },
+  {
+   "id": "q32",
+   "query": "Rhiwbach Tramway",
+   "top": [
+    {
+     "image": "5/005f7e7444eb80e5.jpg",
+     "similarity": 0.319621205329895
+    },
+    {
+     "image": "5/005fdb2dc7989dec.jpg",
+     "similarity": 0.3125877380371094
+    },
+    {
+     "image": "1/0018de2c940aa7a9.jpg",
+     "similarity": 0.3091557025909424
+    },
+    {
+     "image": "2/002cba9909b0f7fb.jpg",
+     "similarity": 0.30119168758392334
+    },
+    {
+     "image": "5/0051a8e9bd70e37b.jpg",
+     "similarity": 0.3005533814430237
+    },
+    {
+     "image": "5/005a79f69ea68d29.jpg",
+     "similarity": 0.29712772369384766
+    },
+    {
+     "image": "2/0022e6ea8a5735b9.jpg",
+     "similarity": 0.2956514358520508
+    },
+    {
+     "image": "2/0027014d0cde5bda.jpg",
+     "similarity": 0.294741153717041
+    },
+    {
+     "image": "5/005925e45ebda9ad.jpg",
+     "similarity": 0.2934970259666443
+    },
+    {
+     "image": "2/00298215fba67676.jpg",
+     "similarity": 0.2920128107070923
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/005fdb2dc7989dec.jpg"
+    ],
+    "seconds": 2.78
+   }
+  },
+  {
+   "id": "q33",
+   "query": "Corktown, Toronto",
+   "top": [
+    {
+     "image": "5/005cbb222b5ce6f4.jpg",
+     "similarity": 0.28279972076416016
+    },
+    {
+     "image": "1/001d1a6cf51718e9.jpg",
+     "similarity": 0.27610325813293457
+    },
+    {
+     "image": "5/0051f28fd115ef03.jpg",
+     "similarity": 0.2674620747566223
+    },
+    {
+     "image": "1/001135256ea7edd7.jpg",
+     "similarity": 0.26196128129959106
+    },
+    {
+     "image": "5/00568b9da3abcafa.jpg",
+     "similarity": 0.2619330883026123
+    },
+    {
+     "image": "5/00530cb44c77ae7c.jpg",
+     "similarity": 0.26178890466690063
+    },
+    {
+     "image": "2/002dec53c31d3a27.jpg",
+     "similarity": 0.2617340087890625
+    },
+    {
+     "image": "1/001ae79c51d61129.jpg",
+     "similarity": 0.25811564922332764
+    },
+    {
+     "image": "1/001f187e331c8f25.jpg",
+     "similarity": 0.25706058740615845
+    },
+    {
+     "image": "5/005e8c1255275cbd.jpg",
+     "similarity": 0.2559347152709961
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/005cbb222b5ce6f4.jpg"
+    ],
+    "seconds": 2.86
+   }
+  },
+  {
+   "id": "q34",
+   "query": "St. Giles' Cathedral",
+   "top": [
+    {
+     "image": "5/005e616a762d0ef9.jpg",
+     "similarity": 0.34835290908813477
+    },
+    {
+     "image": "1/001390a994e02182.jpg",
+     "similarity": 0.29558926820755005
+    },
+    {
+     "image": "2/0025459c25c8fe09.jpg",
+     "similarity": 0.2943425178527832
+    },
+    {
+     "image": "1/0013b6622d38c229.jpg",
+     "similarity": 0.29398250579833984
+    },
+    {
+     "image": "5/0051675e4cea0fe6.jpg",
+     "similarity": 0.2878018617630005
+    },
+    {
+     "image": "1/001e7bab4cec728a.jpg",
+     "similarity": 0.28427577018737793
+    },
+    {
+     "image": "5/0059d97147b37fe0.jpg",
+     "similarity": 0.2830580472946167
+    },
+    {
+     "image": "1/001f234a029f00bd.jpg",
+     "similarity": 0.2830315828323364
+    },
+    {
+     "image": "2/002b8cef1fff919b.jpg",
+     "similarity": 0.2824745178222656
+    },
+    {
+     "image": "1/001e8d25a81f78d9.jpg",
+     "similarity": 0.28239238262176514
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/005e616a762d0ef9.jpg",
+     "2/0025459c25c8fe09.jpg"
+    ],
+    "seconds": 2.73
+   }
+  },
+  {
+   "id": "q35",
+   "query": "Westmoreland State Park",
+   "top": [
+    {
+     "image": "5/005e8f0745770f51.jpg",
+     "similarity": 0.29644984006881714
+    },
+    {
+     "image": "5/005b10cafc4dabc5.jpg",
+     "similarity": 0.296022891998291
+    },
+    {
+     "image": "1/00142f34a12d0525.jpg",
+     "similarity": 0.29490190744400024
+    },
+    {
+     "image": "2/00209fe4c2238911.jpg",
+     "similarity": 0.2896406650543213
+    },
+    {
+     "image": "1/001902f5936617ec.jpg",
+     "similarity": 0.2891228199005127
+    },
+    {
+     "image": "1/00146a975c4876c7.jpg",
+     "similarity": 0.28875672817230225
+    },
+    {
+     "image": "1/0011884cc0113e46.jpg",
+     "similarity": 0.28826582431793213
+    },
+    {
+     "image": "5/005ff4bb6ab67c43.jpg",
+     "similarity": 0.28808677196502686
+    },
+    {
+     "image": "2/00242586fa0537bf.jpg",
+     "similarity": 0.2854323983192444
+    },
+    {
+     "image": "2/002376ec3b82abc2.jpg",
+     "similarity": 0.28492575883865356
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/00142f34a12d0525.jpg"
+    ],
+    "seconds": 2.76
+   }
+  },
+  {
+   "id": "q36",
+   "query": "Aberdour Castle",
+   "top": [
+    {
+     "image": "1/0013dc7be27a761e.jpg",
+     "similarity": 0.3205345869064331
+    },
+    {
+     "image": "1/001bd2b1fc2e4f77.jpg",
+     "similarity": 0.31863439083099365
+    },
+    {
+     "image": "1/00145e64924ebf1e.jpg",
+     "similarity": 0.3165302276611328
+    },
+    {
+     "image": "1/0019eb5837c10524.jpg",
+     "similarity": 0.31149518489837646
+    },
+    {
+     "image": "2/002402d91eaac39a.jpg",
+     "similarity": 0.3095759153366089
+    },
+    {
+     "image": "1/001e49fe34ede23b.jpg",
+     "similarity": 0.30407190322875977
+    },
+    {
+     "image": "5/005c68530bb6ed7c.jpg",
+     "similarity": 0.3015901446342468
+    },
+    {
+     "image": "2/0025612dc21a46ee.jpg",
+     "similarity": 0.2954000234603882
+    },
+    {
+     "image": "1/001934fb182f9459.jpg",
+     "similarity": 0.28647875785827637
+    },
+    {
+     "image": "2/002d0263ce8da309.jpg",
+     "similarity": 0.2861425280570984
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/001bd2b1fc2e4f77.jpg",
+     "2/002402d91eaac39a.jpg",
+     "1/001e49fe34ede23b.jpg"
+    ],
+    "seconds": 2.62
+   }
+  },
+  {
+   "id": "q37",
+   "query": "International Museum of Ceramics in Faenza",
+   "top": [
+    {
+     "image": "1/001777d3540dfbb5.jpg",
+     "similarity": 0.3366175889968872
+    },
+    {
+     "image": "5/00535560b050e20c.jpg",
+     "similarity": 0.33383607864379883
+    },
+    {
+     "image": "5/005ec3845aa491de.jpg",
+     "similarity": 0.32955706119537354
+    },
+    {
+     "image": "5/0057e4db519e73a6.jpg",
+     "similarity": 0.3232869505882263
+    },
+    {
+     "image": "2/0022e2f2472386ef.jpg",
+     "similarity": 0.3224905729293823
+    },
+    {
+     "image": "5/0058e6a4d3955407.jpg",
+     "similarity": 0.3211243748664856
+    },
+    {
+     "image": "1/00118f48ef216c03.jpg",
+     "similarity": 0.31925761699676514
+    },
+    {
+     "image": "2/002cc00d15b71ace.jpg",
+     "similarity": 0.3184857964515686
+    },
+    {
+     "image": "1/00128f5c0f3c1ee0.jpg",
+     "similarity": 0.3183373808860779
+    },
+    {
+     "image": "5/0055390d6fd96a27.jpg",
+     "similarity": 0.3163400888442993
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/0022e2f2472386ef.jpg"
+    ],
+    "seconds": 2.79
+   }
+  },
+  {
+   "id": "q38",
+   "query": "Sant'Andrea Forisportam (Pisa)",
+   "top": [
+    {
+     "image": "2/002e8d3fe1190aa3.jpg",
+     "similarity": 0.33127808570861816
+    },
+    {
+     "image": "1/001b17dfe9718c1b.jpg",
+     "similarity": 0.322212815284729
+    },
+    {
+     "image": "1/00118f48ef216c03.jpg",
+     "similarity": 0.31104981899261475
+    },
+    {
+     "image": "2/002cc00d15b71ace.jpg",
+     "similarity": 0.3069034218788147
+    },
+    {
+     "image": "5/00585e170e73fc67.jpg",
+     "similarity": 0.30510926246643066
+    },
+    {
+     "image": "5/00537be2a057cb23.jpg",
+     "similarity": 0.30396556854248047
+    },
+    {
+     "image": "1/0012ba9cdab0b9f4.jpg",
+     "similarity": 0.30334120988845825
+    },
+    {
+     "image": "2/0025e15d02f6e576.jpg",
+     "similarity": 0.30282700061798096
+    },
+    {
+     "image": "2/00205ddbebdfd895.jpg",
+     "similarity": 0.3028019666671753
+    },
+    {
+     "image": "2/00261910eb8e3bd4.jpg",
+     "similarity": 0.3018530011177063
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/002e8d3fe1190aa3.jpg",
+     "1/00118f48ef216c03.jpg"
+    ],
+    "seconds": 2.83
+   }
+  },
+  {
+   "id": "q39",
+   "query": "Ponte Flaiano",
+   "top": [
+    {
+     "image": "2/002b47a6db947c4a.jpg",
+     "similarity": 0.3279305696487427
+    },
+    {
+     "image": "1/00160df526377e2e.jpg",
+     "similarity": 0.3269192576408386
+    },
+    {
+     "image": "5/00537be2a057cb23.jpg",
+     "similarity": 0.3232651948928833
+    },
+    {
+     "image": "1/001a3b31fad61bd9.jpg",
+     "similarity": 0.3215672969818115
+    },
+    {
+     "image": "2/0020184d8a93e14d.jpg",
+     "similarity": 0.31387031078338623
+    },
+    {
+     "image": "5/0051a560f6981f26.jpg",
+     "similarity": 0.3126622438430786
+    },
+    {
+     "image": "2/002ef674383a06b6.jpg",
+     "similarity": 0.308225154876709
+    },
+    {
+     "image": "5/0050737f15eba773.jpg",
+     "similarity": 0.3063817024230957
+    },
+    {
+     "image": "5/0053e1a202f6652a.jpg",
+     "similarity": 0.30580514669418335
+    },
+    {
+     "image": "2/002c14e729a07550.jpg",
+     "similarity": 0.3018258810043335
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/002b47a6db947c4a.jpg",
+     "5/00537be2a057cb23.jpg",
+     "1/001a3b31fad61bd9.jpg",
+     "5/0051a560f6981f26.jpg"
+    ],
+    "seconds": 2.76
+   }
+  },
+  {
+   "id": "q40",
+   "query": "Okama (Zao Mountains)",
+   "top": [
+    {
+     "image": "1/001d9db2044dcbab.jpg",
+     "similarity": 0.32062584161758423
+    },
+    {
+     "image": "5/0057f9a2a7dcba21.jpg",
+     "similarity": 0.31675875186920166
+    },
+    {
+     "image": "2/002e7de51929c70f.jpg",
+     "similarity": 0.3166494369506836
+    },
+    {
+     "image": "5/0051df3e081a4826.jpg",
+     "similarity": 0.3117787837982178
+    },
+    {
+     "image": "1/001d786bd045e299.jpg",
+     "similarity": 0.3030930757522583
+    },
+    {
+     "image": "5/005202469547b7b6.jpg",
+     "similarity": 0.30006933212280273
+    },
+    {
+     "image": "5/0051b58e46d5fc1b.jpg",
+     "similarity": 0.29835045337677
+    },
+    {
+     "image": "2/0020a6ea24c6de43.jpg",
+     "similarity": 0.2982558608055115
+    },
+    {
+     "image": "1/0011ebec47004fe1.jpg",
+     "similarity": 0.2980860471725464
+    },
+    {
+     "image": "2/002ab44b58207f4b.jpg",
+     "similarity": 0.29719114303588867
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/0057f9a2a7dcba21.jpg",
+     "5/005202469547b7b6.jpg"
+    ],
+    "seconds": 2.28
+   }
+  },
+  {
+   "id": "q41",
+   "query": "Eiffel Tower at night",
+   "top": [
+    {
+     "image": "2/0029b51e1b4a3647.jpg",
+     "similarity": 0.2552170157432556
+    },
+    {
+     "image": "5/00579e89c017c942.jpg",
+     "similarity": 0.23561084270477295
+    },
+    {
+     "image": "5/005c061d23259c80.jpg",
+     "similarity": 0.22285133600234985
+    },
+    {
+     "image": "5/0058859b9f9ffc84.jpg",
+     "similarity": 0.22211116552352905
+    },
+    {
+     "image": "1/00149f8530ef5a56.jpg",
+     "similarity": 0.22051197290420532
+    },
+    {
+     "image": "2/002e6dafbb423796.jpg",
+     "similarity": 0.21257257461547852
+    },
+    {
+     "image": "1/001ed2bafc7ea630.jpg",
+     "similarity": 0.20927029848098755
+    },
+    {
+     "image": "2/00208d1eb63baf8d.jpg",
+     "similarity": 0.20781457424163818
+    },
+    {
+     "image": "1/001ef51d4e3f6264.jpg",
+     "similarity": 0.20647841691970825
+    },
+    {
+     "image": "5/0054b821175be850.jpg",
+     "similarity": 0.2064085602760315
+    }
+   ],
+   "judge": {
+    "keep": [],
+    "seconds": 2.03
+   }
+  },
+  {
+   "id": "q42",
+   "query": "Statue of Liberty",
+   "top": [
+    {
+     "image": "1/001bcf9b0352e493.jpg",
+     "similarity": 0.3076852560043335
+    },
+    {
+     "image": "1/001f19e80dfa2d53.jpg",
+     "similarity": 0.2651929259300232
+    },
+    {
+     "image": "1/0019928149da6d76.jpg",
+     "similarity": 0.265178382396698
+    },
+    {
+     "image": "2/00253897a02670c5.jpg",
+     "similarity": 0.2555195689201355
+    },
+    {
+     "image": "5/005565bbeea21912.jpg",
+     "similarity": 0.25247621536254883
+    },
+    {
+     "image": "1/0010b710324f9a53.jpg",
+     "similarity": 0.25203657150268555
+    },
+    {
+     "image": "2/002b46d93836f9d9.jpg",
+     "similarity": 0.2511024475097656
+    },
+    {
+     "image": "1/001c2ed1b95a978d.jpg",
+     "similarity": 0.25049710273742676
+    },
+    {
+     "image": "2/002c1107d52d194a.jpg",
+     "similarity": 0.25033140182495117
+    },
+    {
+     "image": "5/005743c1777c292d.jpg",
+     "similarity": 0.2485406994819641
+    }
+   ],
+   "judge": {
+    "keep": [
+     "1/001bcf9b0352e493.jpg"
+    ],
+    "seconds": 2.61
+   }
+  },
+  {
+   "id": "q43",
+   "query": "a cat sleeping on a sofa",
+   "top": [
+    {
+     "image": "2/0025052f6acd522a.jpg",
+     "similarity": 0.2449912428855896
+    },
+    {
+     "image": "2/002f3fe7326d762d.jpg",
+     "similarity": 0.23416388034820557
+    },
+    {
+     "image": "1/001a5413df005180.jpg",
+     "similarity": 0.22546327114105225
+    },
+    {
+     "image": "5/0057e3f0417aba55.jpg",
+     "similarity": 0.2191065549850464
+    },
+    {
+     "image": "1/001c6f1b0d929cee.jpg",
+     "similarity": 0.21548616886138916
+    },
+    {
+     "image": "1/001b64d08583eeff.jpg",
+     "similarity": 0.20935076475143433
+    },
+    {
+     "image": "1/0017080f6d82bb81.jpg",
+     "similarity": 0.20888864994049072
+    },
+    {
+     "image": "1/0017c0dac9ca2b39.jpg",
+     "similarity": 0.20549887418746948
+    },
+    {
+     "image": "5/005977e053f6e5f6.jpg",
+     "similarity": 0.20393246412277222
+    },
+    {
+     "image": "5/00510873bc63c925.jpg",
+     "similarity": 0.20170998573303223
+    }
+   ],
+   "judge": {
+    "keep": [],
+    "seconds": 2.84
+   }
+  },
+  {
+   "id": "q44",
+   "query": "a plate of pasta",
+   "top": [
+    {
+     "image": "5/0053fe37acce3c49.jpg",
+     "similarity": 0.25500810146331787
+    },
+    {
+     "image": "1/001a8dc9c914e27d.jpg",
+     "similarity": 0.2482357621192932
+    },
+    {
+     "image": "5/00543573da76234c.jpg",
+     "similarity": 0.2449173927307129
+    },
+    {
+     "image": "2/00242472b7c915f7.jpg",
+     "similarity": 0.23960596323013306
+    },
+    {
+     "image": "1/0016d0f31bf9ee4b.jpg",
+     "similarity": 0.23656302690505981
+    },
+    {
+     "image": "5/005f086cd5e8e8d9.jpg",
+     "similarity": 0.2348477840423584
+    },
+    {
+     "image": "5/0056285496b908da.jpg",
+     "similarity": 0.23325872421264648
+    },
+    {
+     "image": "1/001faeb2fd3bf2e7.jpg",
+     "similarity": 0.23214423656463623
+    },
+    {
+     "image": "5/00535560b050e20c.jpg",
+     "similarity": 0.2317044734954834
+    },
+    {
+     "image": "5/00565be191aabb2f.jpg",
+     "similarity": 0.23134374618530273
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/0053fe37acce3c49.jpg"
+    ],
+    "seconds": 2.58
+   }
+  },
+  {
+   "id": "q45",
+   "query": "a purple elephant riding a bicycle on mars",
+   "top": [
+    {
+     "image": "1/0017080f6d82bb81.jpg",
+     "similarity": 0.2578797936439514
+    },
+    {
+     "image": "2/002ad667425d0c1d.jpg",
+     "similarity": 0.2448769211769104
+    },
+    {
+     "image": "1/0013bec0445167f0.jpg",
+     "similarity": 0.23957067728042603
+    },
+    {
+     "image": "5/0050551426052740.jpg",
+     "similarity": 0.23634272813796997
+    },
+    {
+     "image": "5/0052793b33d8bdc2.jpg",
+     "similarity": 0.2347508668899536
+    },
+    {
+     "image": "1/0016776e3f6c82d0.jpg",
+     "similarity": 0.23435485363006592
+    },
+    {
+     "image": "2/002043292e728ffc.jpg",
+     "similarity": 0.23043513298034668
+    },
+    {
+     "image": "5/005fa0bdbb91a7c7.jpg",
+     "similarity": 0.22833669185638428
+    },
+    {
+     "image": "2/002cf78213d071ee.jpg",
+     "similarity": 0.22830796241760254
+    },
+    {
+     "image": "5/005333f1480eb9f8.jpg",
+     "similarity": 0.2268129587173462
+    }
+   ],
+   "judge": {
+    "keep": [],
+    "seconds": 2.86
+   }
+  },
+  {
+   "id": "q46",
+   "query": "asdf qwer zxcv",
+   "top": [
+    {
+     "image": "2/00206db8f20938ff.jpg",
+     "similarity": 0.2417895793914795
+    },
+    {
+     "image": "2/0020f4b01d2ebc06.jpg",
+     "similarity": 0.2417164444923401
+    },
+    {
+     "image": "2/002cd4b056f1495f.jpg",
+     "similarity": 0.23778510093688965
+    },
+    {
+     "image": "2/002059ec5aa27396.jpg",
+     "similarity": 0.23775160312652588
+    },
+    {
+     "image": "1/001d15311890001f.jpg",
+     "similarity": 0.23516839742660522
+    },
+    {
+     "image": "2/0025f51f9848bfea.jpg",
+     "similarity": 0.23365730047225952
+    },
+    {
+     "image": "5/00574fe958150cfd.jpg",
+     "similarity": 0.23353326320648193
+    },
+    {
+     "image": "1/001ff57971f6a2c0.jpg",
+     "similarity": 0.2314079999923706
+    },
+    {
+     "image": "5/005b85fdbe377fd3.jpg",
+     "similarity": 0.23059028387069702
+    },
+    {
+     "image": "1/00104fb22d0f59f1.jpg",
+     "similarity": 0.22965902090072632
+    }
+   ],
+   "judge": {
+    "keep": [],
+    "seconds": 2.57
+   }
+  },
+  {
+   "id": "q47",
+   "query": "a red sports car",
+   "top": [
+    {
+     "image": "1/001afbc9a1ac8799.jpg",
+     "similarity": 0.2524415850639343
+    },
+    {
+     "image": "5/0059463d68ab7a41.jpg",
+     "similarity": 0.24467003345489502
+    },
+    {
+     "image": "5/005bed7516f7efd4.jpg",
+     "similarity": 0.23779261112213135
+    },
+    {
+     "image": "5/005d4c2586c2a7a9.jpg",
+     "similarity": 0.2373812198638916
+    },
+    {
+     "image": "1/001a9acdab5a7b3d.jpg",
+     "similarity": 0.23681628704071045
+    },
+    {
+     "image": "2/0022c51320f74530.jpg",
+     "similarity": 0.23643076419830322
+    },
+    {
+     "image": "1/00186767c14a466e.jpg",
+     "similarity": 0.23578572273254395
+    },
+    {
+     "image": "2/002abbec78c01cdd.jpg",
+     "similarity": 0.23363792896270752
+    },
+    {
+     "image": "2/0028f58483cc0169.jpg",
+     "similarity": 0.23276764154434204
+    },
+    {
+     "image": "2/002ccd5a4abf482a.jpg",
+     "similarity": 0.23061686754226685
+    }
+   ],
+   "judge": {
+    "keep": [],
+    "seconds": 2.88
+   }
+  },
+  {
+   "id": "q48",
+   "query": "people playing football",
+   "top": [
+    {
+     "image": "2/002cb6da60eb1330.jpg",
+     "similarity": 0.2821427583694458
+    },
+    {
+     "image": "1/00148c8a12361a75.jpg",
+     "similarity": 0.2750740051269531
+    },
+    {
+     "image": "5/005b037ac7760684.jpg",
+     "similarity": 0.2710050344467163
+    },
+    {
+     "image": "2/002173a167a640ce.jpg",
+     "similarity": 0.2707064747810364
+    },
+    {
+     "image": "1/001ab18e30f95642.jpg",
+     "similarity": 0.26887547969818115
+    },
+    {
+     "image": "2/00265c26982bda8c.jpg",
+     "similarity": 0.26852095127105713
+    },
+    {
+     "image": "2/00221c3847e3bbf6.jpg",
+     "similarity": 0.2659871578216553
+    },
+    {
+     "image": "2/002eba1359ef6ef1.jpg",
+     "similarity": 0.2618614435195923
+    },
+    {
+     "image": "1/001ff9ead919d441.jpg",
+     "similarity": 0.26159775257110596
+    },
+    {
+     "image": "1/00196adb56c19227.jpg",
+     "similarity": 0.26102614402770996
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/002cb6da60eb1330.jpg"
+    ],
+    "seconds": 2.42
+   }
+  },
+  {
+   "id": "q49",
+   "query": "a snowy mountain village",
+   "top": [
+    {
+     "image": "5/0050b25fdc20f3bf.jpg",
+     "similarity": 0.27658724784851074
+    },
+    {
+     "image": "1/001625fc247cdec9.jpg",
+     "similarity": 0.27556389570236206
+    },
+    {
+     "image": "5/0057f4983161042c.jpg",
+     "similarity": 0.26946353912353516
+    },
+    {
+     "image": "1/001143ac9cbef556.jpg",
+     "similarity": 0.25721919536590576
+    },
+    {
+     "image": "2/002252a3a2c24021.jpg",
+     "similarity": 0.25692760944366455
+    },
+    {
+     "image": "2/0023f868713b2bc8.jpg",
+     "similarity": 0.25458061695098877
+    },
+    {
+     "image": "1/0015fc1fe2e08cff.jpg",
+     "similarity": 0.2533266544342041
+    },
+    {
+     "image": "2/002fc8f504d8c30e.jpg",
+     "similarity": 0.2532447576522827
+    },
+    {
+     "image": "1/001ac3456bfa65dc.jpg",
+     "similarity": 0.2519487738609314
+    },
+    {
+     "image": "5/00506df4a0ef36e7.jpg",
+     "similarity": 0.250924289226532
+    }
+   ],
+   "judge": {
+    "keep": [
+     "5/0050b25fdc20f3bf.jpg",
+     "1/001143ac9cbef556.jpg",
+     "2/002252a3a2c24021.jpg"
+    ],
+    "seconds": 2.77
+   }
+  },
+  {
+   "id": "q50",
+   "query": "an ancient temple in a jungle",
+   "top": [
+    {
+     "image": "2/002a575f885e097d.jpg",
+     "similarity": 0.3059502840042114
+    },
+    {
+     "image": "2/0029b2c7f07ef257.jpg",
+     "similarity": 0.2897855043411255
+    },
+    {
+     "image": "2/002797e160fb0160.jpg",
+     "similarity": 0.2867332696914673
+    },
+    {
+     "image": "2/00204d0dbb8d850d.jpg",
+     "similarity": 0.28314852714538574
+    },
+    {
+     "image": "5/005977e053f6e5f6.jpg",
+     "similarity": 0.2823481559753418
+    },
+    {
+     "image": "2/0027883b858f8a28.jpg",
+     "similarity": 0.28212684392929077
+    },
+    {
+     "image": "1/001155b5e0d25947.jpg",
+     "similarity": 0.281549334526062
+    },
+    {
+     "image": "1/0016fe4e7cbb1f04.jpg",
+     "similarity": 0.28133493661880493
+    },
+    {
+     "image": "1/0016f304f6fc494a.jpg",
+     "similarity": 0.2775040864944458
+    },
+    {
+     "image": "2/002d659ab7f4e6b5.jpg",
+     "similarity": 0.2768052816390991
+    }
+   ],
+   "judge": {
+    "keep": [
+     "2/002a575f885e097d.jpg",
+     "2/00204d0dbb8d850d.jpg"
+    ],
+    "seconds": 2.83
+   }
+  }
+ ]
+}

@@ -1,8 +1,8 @@
-"""Скачивает модель CLIP с HuggingFace Hub и сохраняет её в локальную папку.
+"""Download the CLIP model from the HuggingFace Hub and save it to a local folder.
 
-Используется на этапе сборки образа:
-    MODEL_ID   — id модели на Hub (например, openai/clip-vit-base-patch32)
-    MODEL_PATH — куда сохранить (в рантайме app.py грузит модель отсюда)
+Used at image build time:
+    MODEL_ID   - model id on the Hub (for example, openai/clip-vit-base-patch32)
+    MODEL_PATH - where to save it (at runtime app.py loads the model from here)
 """
 
 import os

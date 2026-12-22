@@ -6,6 +6,10 @@ clip-lambda/.env
 clip-lambda/trust-policy.json
 clip-lambda/aws-iam
 clip-lambda/test-event.json
-clip-lambda\queue-attributes.json
-clip-lambda\queue-redrive.json
-clip-lambda\.containerignore
+clip-lambda/queue-attributes.json
+clip-lambda/queue-redrive.json
+clip-lambda/.containerignore
+clip-lambda/eval/labeling.html
+clip-lambda/train/captions.jsonl
+clip-lambda/graphify-out/
+__pycache__/

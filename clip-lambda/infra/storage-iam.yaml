@@ -1,0 +1,138 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Buckets and IAM roles for SageMaker Studio, training jobs and the classic MLflow tracking server.
+  No hourly costs here, so this stack stays deployed when the network stack is deleted.
+
+Parameters:
+  ImageBucketName:
+    Type: String
+    Default: clip-images-mentoring-ai     # existing bucket with the photos: read-only for SageMaker
+
+Resources:
+  # MLflow artifacts (run files, plots, text reports). Kept on stack deletion; delete by hand if needed.
+  ArtifactsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "mlflow-artifacts-${AWS::AccountId}-${AWS::Region}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # Training data, training job outputs and fine-tuned models. Versioned so a model is never overwritten by accident.
+  MlDataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "ml-data-${AWS::AccountId}-${AWS::Region}"
+      VersioningConfiguration: { Status: Enabled }
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # Role that the tracking server itself assumes (AWS docs: S3 plus Model Registry actions). It must outlive the server.
+  MlflowServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: sagemaker.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: artifacts-and-registry
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:Get*, s3:Put*, s3:List*]
+                Resource: [!GetAtt ArtifactsBucket.Arn, !Sub "${ArtifactsBucket.Arn}/*"]
+              - Effect: Allow
+                Action:
+                  - sagemaker:AddTags
+                  - sagemaker:CreateModelPackageGroup
+                  - sagemaker:CreateModelPackage
+                  - sagemaker:UpdateModelPackage
+                  - sagemaker:DescribeModelPackageGroup
+                Resource: "*"
+
+  # Everything that talks to the tracking server: Studio/training role below and, by hand, your own IAM user.
+  # The MLflow client uploads artifacts to S3 itself, so S3 access to the artifacts bucket belongs here too.
+  MlflowClientPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Use the MLflow tracking server, open its UI and write run artifacts
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - sagemaker-mlflow:*
+              - sagemaker:DescribeMlflowTrackingServer
+              - sagemaker:ListMlflowTrackingServers
+              - sagemaker:StartMlflowTrackingServer
+              - sagemaker:StopMlflowTrackingServer
+              - sagemaker:CreatePresignedMlflowTrackingServerUrl
+            Resource: "*"
+          - Effect: Allow
+            Action: [s3:Get*, s3:Put*, s3:List*]
+            Resource: [!GetAtt ArtifactsBucket.Arn, !Sub "${ArtifactsBucket.Arn}/*"]
+
+  # Default role of the domain: Studio apps and training jobs run as this role.
+  # AmazonSageMakerFullAccess is broad but covers ECR pull, CloudWatch logs and the network interfaces of VpcOnly jobs;
+  # narrow it down later. It reads S3 only in buckets with "sagemaker" in the name, so our buckets are listed explicitly.
+  SageMakerExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: sagemaker.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSageMakerFullAccess
+        - !Ref MlflowClientPolicy
+      Policies:
+        - PolicyName: project-buckets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:ListBucket]
+                Resource:
+                  - !Sub "arn:aws:s3:::${ImageBucketName}"
+                  - !Sub "arn:aws:s3:::${ImageBucketName}/*"
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject, s3:ListBucket, s3:GetBucketLocation]
+                Resource: [!GetAtt MlDataBucket.Arn, !Sub "${MlDataBucket.Arn}/*"]
+
+Outputs:
+  ArtifactsBucketName:
+    Value: !Ref ArtifactsBucket
+    Export: { Name: !Sub "${AWS::StackName}-ArtifactsBucketName" }
+  MlDataBucketName:
+    Value: !Ref MlDataBucket
+    Export: { Name: !Sub "${AWS::StackName}-MlDataBucketName" }
+  MlflowServerRoleArn:
+    Value: !GetAtt MlflowServerRole.Arn
+    Export: { Name: !Sub "${AWS::StackName}-MlflowServerRoleArn" }
+  SageMakerExecutionRoleArn:
+    Value: !GetAtt SageMakerExecutionRole.Arn
+    Export: { Name: !Sub "${AWS::StackName}-SageMakerExecutionRoleArn" }
+  MlflowClientPolicyArn:
+    Description: Attach this policy to your own IAM user or role to log runs from your computer
+    Value: !Ref MlflowClientPolicy
