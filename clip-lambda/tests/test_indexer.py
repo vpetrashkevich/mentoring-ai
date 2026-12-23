@@ -64,10 +64,15 @@ class SqsHandler(unittest.TestCase):
 
     def test_invalid_json_body_does_not_break_the_batch(self):   # IX-12
         good = support.sqs_event((CREATED, "1/a.jpg"))["Records"][0]
-        event = {"Records": [{"messageId": "bad", "body": "not json"}, good]}
-        result = indexer.sqs_handler(event, None)
-        self.index_keys.assert_called_once_with(["1/a.jpg"])
-        self.assertEqual(result["deleted"], 0)
+        for body in ("not json", "[]", '"text"', "null", "123", '{"Records": "x"}'):   # also valid JSON that is not an S3 notification
+            with self.subTest(body=body):
+                self.index_keys.reset_mock()
+                event = {"Records": [{"messageId": "bad", "body": body}, good]}
+                with self.assertLogs(indexer.logger, "WARNING") as logs:
+                    result = indexer.sqs_handler(event, None)
+                self.assertIn("Skipping message bad", logs.output[0])
+                self.index_keys.assert_called_once_with(["1/a.jpg"])
+                self.assertEqual(result["deleted"], 0)
 
 
 class LoadImages(unittest.TestCase):

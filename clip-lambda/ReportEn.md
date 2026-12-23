@@ -580,7 +580,7 @@ A daily budget `ECS-Daily-2` (2 USD, only ECS, Elastic Load Balancing and ECR, e
 | Gateway with the token | page opens (200) |
 | One search through the gateway (`a photo of a castle`) | 5 results from the index in 0.5 s |
 | Automatic deletion | The stack started deleting at 18:24, about 32 minutes after the last request; afterwards no stack, no ALB, no target group, no task, and the worker service had 0 tasks |
-| Tests | 116 unit tests pass (95 before, plus the worker and the gateway); 3 expected failures are the known defects |
+| Tests | 116 unit tests pass (95 before, plus the worker and the gateway); 3 expected failures were the known defects (2 after the IX-12 fix) |
 
 The first two smoke runs proved nothing and are worth remembering. In the first, the script ran the smoke test before disabling the Lambda mapping, so Lambda indexed the photo. In the second, the mapping was still in the state `Disabling` and kept reading the queue for a while. Only the third run, with the mapping fully disabled and a log written by the worker in `/ecs/clip-ecs`, shows the worker did the work.
 
@@ -628,7 +628,7 @@ ECS against Lambda for inference (CPU on Fargate, limits of Lambda), Fargate net
 | [eval/](eval/) | Query set, labelling page, evaluation, privacy check |
 | [train/](train/) | Fine-tuning script, launcher, data preparation |
 | [tests/ml_flow_tests.py](tests/ml_flow_tests.py) | The first MLflow connectivity test (one parameter, one metric) |
-| [tests/](tests/) | Unit tests (`unittest`, no AWS, network blocked): `python -I -m unittest discover -s tests -v`; 116 tests, 3 marked as known defects (the search policy is covered by `test_search.py`); [eval/place_eval.py](eval/place_eval.py) checks place queries on the live URL |
+| [tests/](tests/) | Unit tests (`unittest`, no AWS, network blocked): `python -I -m unittest discover -s tests -v`; 116 tests, 2 marked as known defects (the search policy is covered by `test_search.py`); [eval/place_eval.py](eval/place_eval.py) checks place queries on the live URL |
 
 ## 7. Lessons that cost the most time
 
