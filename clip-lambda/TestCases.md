@@ -16,7 +16,7 @@ python -I -m unittest discover -s tests -v
 | IX-1 | Форма записи: key, 512 чисел, `folder`, `model`, `indexed_at`, место | U | [test_indexer.py](tests/test_indexer.py) `Records` |
 | IX-3 | Не-картинки, «папки» (`5/`), `s3:TestEvent` игнорируются | U | `SqsHandler` |
 | IX-4 | Битый JPEG, 0 байт, текст под видом `.jpg` пропускаются, остальные грузятся; NoSuchKey пропускается; другие ошибки S3 пробрасываются; битый EXIF не лишает фото индексации | U | `LoadImages`, [test_geotag.py](tests/test_geotag.py) |
-| IX-5 | Слишком большая картинка (Pillow `DecompressionBombError`) пропускается | U, **известный дефект** | `LoadImages` |
+| IX-5 | Слишком большая картинка (Pillow `DecompressionBombError`, больше двух лимитов `MAX_IMAGE_PIXELS`) пропускается с записью в лог, остальные картинки пачки грузятся; от одного до двух лимитов Pillow лишь предупреждает (`DecompressionBombWarning`), здесь предупреждение тоже превращено в пропуск, чтобы полный кадр не исчерпал память Lambda | U | `LoadImages` |
 | IX-7 | Ключи с пробелом, `+`, `%`, кириллицей декодируются | U | `SqsHandler` |
 | IX-9 | Удаление объекта удаляет вектор; ключа нет в индексе — не ошибка | U | `SqsHandler` |
 | IX-10 | Создание и удаление в одной пачке; дубликаты схлопываются | U | `SqsHandler` |
