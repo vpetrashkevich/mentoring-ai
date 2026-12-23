@@ -54,7 +54,11 @@ def index_keys(keys: list[str]) -> tuple[int, int]:
 def sqs_handler(event: dict, context: Any) -> dict:
     created, removed = {}, {}          # dicts instead of sets: they keep the order
     for message in event["Records"]:
-        body = json.loads(message["body"])
+        try:
+            body = json.loads(message["body"])
+        except ValueError:                             # cannot succeed on retry, so skip it instead of failing the whole batch
+            logger.warning("Skipping message %s: body is not JSON", message.get("messageId"))
+            continue
         for record in body.get("Records", []):        # s3:TestEvent has no Records field
             key = unquote_plus(record["s3"]["object"]["key"])
             if not key.lower().endswith(image_store.IMAGE_EXTENSIONS):

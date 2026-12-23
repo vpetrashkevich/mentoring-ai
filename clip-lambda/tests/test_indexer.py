@@ -62,10 +62,12 @@ class SqsHandler(unittest.TestCase):
         self.index_keys.return_value = (3, 1)
         self.assertEqual(self.run_event((REMOVED, "x.jpg")), {"indexed": 3, "invalid": 1, "deleted": 1})
 
-    @unittest.expectedFailure
-    def test_invalid_json_body_does_not_break_the_batch(self):   # IX-12: today json.loads raises and the whole batch is retried
-        event = {"Records": [{"messageId": "1", "body": "not json"}]}
-        indexer.sqs_handler(event, None)
+    def test_invalid_json_body_does_not_break_the_batch(self):   # IX-12
+        good = support.sqs_event((CREATED, "1/a.jpg"))["Records"][0]
+        event = {"Records": [{"messageId": "bad", "body": "not json"}, good]}
+        result = indexer.sqs_handler(event, None)
+        self.index_keys.assert_called_once_with(["1/a.jpg"])
+        self.assertEqual(result["deleted"], 0)
 
 
 class LoadImages(unittest.TestCase):
