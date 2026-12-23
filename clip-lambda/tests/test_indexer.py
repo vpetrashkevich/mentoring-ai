@@ -30,6 +30,8 @@ class SqsHandler(unittest.TestCase):
         self.run_event((CREATED, "5/"), (CREATED, "notes.txt"), (CREATED, "a.pdf"), (CREATED, "1/a.jpg"))
         self.index_keys.assert_called_once_with(["1/a.jpg"])
 
+    @unittest.skipUnless((support.ROOT / "events" / "sqs-batch.json").exists(),
+                         "events/ is git-ignored, sample files exist only locally")
     def test_event_files_from_the_repo(self):   # IX-3: TestEvent and a folder object in a real batch
         batch = json.loads((support.ROOT / "events" / "sqs-batch.json").read_text())
         indexer.sqs_handler(batch, None)
