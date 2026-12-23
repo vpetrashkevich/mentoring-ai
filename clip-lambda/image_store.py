@@ -24,8 +24,8 @@ def load_images(bucket: str, keys) -> tuple[list[str], list[Image.Image]]:
         try:
             images.append(load_image(bucket,key))
             loaded_keys.append(key)
-        except (UnidentifiedImageError, OSError):
-            logger.warning('Skipping %s as not a valid image', key)
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError):   # the bomb error is not an OSError
+            logger.warning('Skipping %s as not a valid or too large image', key)
         except ClientError as exc:
             if exc.response["Error"]["Code"] != "NoSuchKey":
                 raise                      # other S3 errors matter, do not hide them

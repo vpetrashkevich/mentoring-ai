@@ -1,5 +1,6 @@
 """Indexing: SQS events, bad files, records, re-runs (indexer.py, image_store.py). No AWS calls."""
 
+import io
 import json
 import unittest
 from unittest import mock
@@ -96,11 +97,13 @@ class LoadImages(unittest.TestCase):
         with self.assertRaises(ClientError):
             self.load({"a.jpg": denied})
 
-    @unittest.expectedFailure
-    def test_oversized_image_is_skipped(self):   # IX-5: DecompressionBombError is not an OSError, today it escapes
-        with mock.patch.object(Image, "MAX_IMAGE_PIXELS", 1000):
-            keys, _ = self.load({"huge.jpg": support.jpeg_bytes(), "good.jpg": b""})
-        self.assertEqual(keys, [])
+    def test_oversized_image_is_skipped(self):   # IX-5: DecompressionBombError is not an OSError
+        small = io.BytesIO()
+        Image.new("RGB", (8, 8)).save(small, "JPEG")                 # 64 pixels: under the patched limit
+        with mock.patch.object(Image, "MAX_IMAGE_PIXELS", 1000):     # the 64x48 fixture (3072 pixels) is over twice the limit
+            keys, images = self.load({"huge.jpg": support.jpeg_bytes(), "small.jpg": small.getvalue()})
+        self.assertEqual(keys, ["small.jpg"])
+        self.assertEqual(len(images), 1)
 
 
 class Records(unittest.TestCase):
