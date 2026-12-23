@@ -105,6 +105,11 @@ class LoadImages(unittest.TestCase):
         self.assertEqual(keys, ["small.jpg"])
         self.assertEqual(len(images), 1)
 
+    def test_image_slightly_over_the_pixel_limit_is_skipped_too(self):   # IX-5: Pillow only warns between 1x and 2x the limit
+        with mock.patch.object(Image, "MAX_IMAGE_PIXELS", 2000):     # 3072 pixels = 1.5x the limit
+            keys, _ = self.load({"big.jpg": support.jpeg_bytes()})
+        self.assertEqual(keys, [])
+
 
 class Records(unittest.TestCase):
     PLACE = {"lat": 1.0, "lon": 2.0, "place": "Old", "country": "XX"}

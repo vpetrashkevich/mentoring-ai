@@ -2,6 +2,7 @@
 
 import logging
 import io
+import warnings
 from typing import Iterator
 
 from config import IMAGE_EXTENSIONS
@@ -22,9 +23,12 @@ def load_images(bucket: str, keys) -> tuple[list[str], list[Image.Image]]:
     loaded_keys, images = [], []
     for key in keys:
         try:
-            images.append(load_image(bucket,key))
+            with warnings.catch_warnings():
+                # Pillow only warns between 1x and 2x the pixel limit and then decodes the whole image, which can run the Lambda out of memory
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                images.append(load_image(bucket,key))
             loaded_keys.append(key)
-        except (UnidentifiedImageError, OSError, Image.DecompressionBombError):   # the bomb error is not an OSError
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning):   # the bomb error is not an OSError
             logger.warning('Skipping %s as not a valid or too large image', key)
         except ClientError as exc:
             if exc.response["Error"]["Code"] != "NoSuchKey":
