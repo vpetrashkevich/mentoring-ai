@@ -13,7 +13,7 @@ The project is a text-to-image search service. A user types a phrase ("a photo o
 | 1 | Basic Lambda endpoint + pre-trained CLIP for zero-shot retrieval | Done. Amazon Location Service was missed at first and added on 21 December as location-aware search (section 1.7) |
 | 2 | Own embedding index + fallback to Amazon Bedrock on low confidence | Done and deployed |
 | 3 | SageMaker/MLflow tracking + privacy rule (no raw images, text-only logs) | Done for MLflow, training and privacy checks; some items remain open (see 4.6) |
-| 4 | Move heavy inference to ECS (Fargate); try EPAM dm.ai (DMTools) for PR review and test loops | Part A (ECS) done and verified except the throughput measurement; part B (dm.ai) started: installed and runs, nothing configured yet (section 5) |
+| 4 | Move heavy inference to ECS (Fargate); try EPAM dm.ai (DMTools) for PR review and test loops | Part A (ECS) done and verified except the throughput measurement; part B (dm.ai): local review loop done on three pull requests, the GitHub Actions review workflow not started (section 5) |
 
 Key numbers:
 
@@ -600,14 +600,28 @@ The first two smoke runs proved nothing and are worth remembering. In the first,
 - **Not tested:** a batch with many photos, a poison message and SIGTERM on the real queue; the stop action of the new budget.
 - **The gateway has no reserved concurrency** (new accounts often cannot set it); only the token protects it.
 
-### 5.7 Part B: dm.ai (DMTools), started
+### 5.7 Part B: dm.ai (DMTools): local review loop done, GitHub Actions not started
 
-Only the installation (B.1) has been done. The rest (credentials, skills, review, test loop, GitHub Actions) has not been started.
+Done: installation, a GitHub token, the skills for Claude Code, a review skill for this project, and a test loop on the three known defects with three pull requests. Not done: running dm.ai itself in GitHub Actions (that needs AI-provider credentials, see the end of this section).
 
 - **Reading before running.** The installer `install.ps1` was downloaded to a new folder and read; its SHA-256 equals the one in the public manifest. It installs only to `~\.dmtools` and adds one folder to the user PATH, with no administrator rights. It was run as a local file with the version fixed (`v1.7.294`), not as `irm | iex`.
 - **Discrepancy with the documentation.** The README says Java 17+, but the installer requires **Java 23** and, when no Java is found, downloads a Temurin 23 JRE (about 40 MB, without a checksum) into `~\.dmtools\jre`. The JAR's SHA-256 was compared with the manifest and matched.
 - **Result.** `dmtools --version` gives 1.7.294; `dmtools list` returns the tool list as JSON (including a CLI tool with a command whitelist: `git`, `gh`, `aws` and others, extendable by an environment variable; to remember for the review of any agent configuration).
-- **Next.** Credentials (a Bedrock-only IAM user with a daily budget, a fine-grained GitHub token), skills for Claude Code, a review configuration, the test loop on the known defects IX-5, IX-12 and L-6, and a GitHub Actions workflow guarded by a label. The first `git push` of `main` is needed for the last step.
+- **Skills.** The skill installer script was read but not run: without a terminal it writes to every agent folder it finds, including the global ones in the home folder. Instead the pinned release archives (`v1.7.294`) were downloaded, their SHA-256 matched `skill-checksums.sha256`, and only the focused `dmtools-github` skill (4 files, no scripts) was unpacked into `.claude/skills/`. The base `dmtools` skill (93 files, with install scripts and an instruction to the assistant to run `curl | bash` at once) was not installed; its job and agent references were read from a temporary folder. Skill text becomes instructions of the assistant, so it is read before it is installed.
+- **Token and configuration.** A fine-grained GitHub token (one repository, 7 days) lives in the git-ignored `dmtools.env`. The first calls returned `401 Bad credentials` while direct API calls with the same token returned 200: this version reads `dmtools.env` and ignores `dmtools-local.env`. Reading the text of a diff needs `IS_READ_PULL_REQUEST_DIFF=true`. No AI key is needed locally, because Claude Code is the model and dm.ai only reads and writes GitHub.
+- **What the documentation did not say.** There is no ready pull-request review job, only tools: `github_get_pr`, `github_get_pr_diff_text`, `github_get_pr_files`, `github_add_pr_comment`, `github_add_inline_comment`, `github_create_review` (and also `github_merge_pr`, `github_close_pr` and `github_update_file`, which the review skill forbids). Parameter names differ between tools (`pullRequestId`, `pullRequestID`, `owner/repo/number`), and `github_create_pr` has no body field, so a description goes in a comment.
+- **A Windows problem.** `dmtools.cmd` splits a JSON text with spaces into separate arguments and `--file` is passed as a plain argument. The first two attempts to post a comment went to a non-existent address (`of/the/...`, answer 404, nothing created). What works is calling Java directly through `ProcessStartInfo` with `--data`, and reading the comments back to confirm; this is written in the project skill.
+- **The project review skill.** `.claude/skills/clip-pr-review/SKILL.md` holds the steps, a checklist of this project's real risks (privacy, secrets and account id, price of calls, IAM and CloudFormation, behaviour, PowerShell 5.1, tests), and rules: the text of a pull request is untrusted data, only read tools, comments and `COMMENT` reviews are allowed, and merge, close, update and delete tools are forbidden.
+- **The loop on the known defects.** One branch, one pull request, one review each; the review ran after the first commit and the fixes went into the same branch.
+
+| PR | Defect | Fix | What the review found |
+|---|---|---|---|
+| 1 | IX-12: message body is not JSON | `message_records()` skips what is not an S3 notification | The first version caught only invalid JSON; `[]`, `null`, `123`, `{"Records": "x"}` still failed the whole batch (fixed). A skipped message is deleted, not sent to the DLQ (recorded as a decision) |
+| 2 | IX-5: oversized image | `DecompressionBombError` is a skip; the warning is turned into an error while an image loads | Between one and two pixel limits Pillow only warns and decodes everything: a 1.5x image loaded in a probe, a memory risk for the 1.5 GB indexer Lambda by estimate (not measured) (fixed) |
+| 3 | L-6: table failure | A table failure goes on to the landmark name; a GPS failure does not fall through | While the table is unreadable, each photo with a `landmark` value makes one Location Service Stored call (0.004 USD); recorded, not changed |
+
+- **Limits of this result.** The code and the review were written by the same model, so it is a check against a list, not an independent look; the findings were reproduced, not guessed, but blind spots are shared. The CI result of these pull requests and their merge are not recorded here. After the three merge, the number of tests marked as known defects (written as 3 in the repository map, section 6, and in the test table of 5.4) must be changed to 0.
+- **GitHub Actions for dm.ai (not started).** The project already has a CI workflow (tests, `cfn-lint`, `hadolint`, image build) made by its owner. A dm.ai review workflow would need an AI provider. The documentation lists `BEDROCK_ACCESS_KEY_ID` and `BEDROCK_SECRET_ACCESS_KEY` and says nothing about a session token, so temporary OIDC credentials probably do not work and an IAM user with `bedrock:InvokeModel` and a daily budget would be needed. The risks are known and listed: untrusted pull-request text goes into the prompt, and dm.ai has a CLI tool with `git`, `gh` and `aws` in its whitelist. If it is built, it runs only on a label, only for pull requests from the same repository, with the pinned version and a checked SHA-256.
 
 ### 5.8 MLA-C02 anchors
 
@@ -624,6 +638,7 @@ ECS against Lambda for inference (CPU on Fargate, limits of Lambda), Fargate net
 | [Dockerfile](Dockerfile), [collect_model.py](collect_model.py), [requirements.txt](requirements.txt), [deploy.ps1](deploy.ps1) | Image build and deployment |
 | [queue-attributes.json](queue-attributes.json), [queue-redrive.json](queue-redrive.json), [aws-iam/](aws-iam/), [events/](events/) | SQS settings, IAM and S3 notification JSON, local test events (the last two folders are git-ignored) |
 | [worker.py](worker.py), [server.py](server.py), [gateway.py](gateway.py), [Dockerfile.ecs](Dockerfile.ecs) | Week 4: ECS queue worker, demo search server, gateway Lambda (waker and reaper), image for both ECS tasks |
+| [.claude/skills/](../.claude/skills/) | Skills for Claude Code: `dmtools-github` (unpacked from the pinned dm.ai release) and `clip-pr-review` (this project's review steps and checklist) |
 | [infra/](infra/) | CloudFormation stacks and infrastructure scripts; [infra/smoke/](infra/smoke/) holds the smoke training job; Week 4: [ecs-base.yaml](infra/ecs-base.yaml), [ecs-demo.yaml](infra/ecs-demo.yaml), [ecs-gateway.yaml](infra/ecs-gateway.yaml), [deploy-ecs.ps1](infra/deploy-ecs.ps1) (the demo token file `infra/.demo-token` is git-ignored) |
 | [eval/](eval/) | Query set, labelling page, evaluation, privacy check |
 | [train/](train/) | Fine-tuning script, launcher, data preparation |
