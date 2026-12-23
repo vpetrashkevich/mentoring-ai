@@ -121,15 +121,21 @@ class LocatePhoto(unittest.TestCase):
     def test_gps_service_failure_does_not_stop_indexing(self):   # L-6
         self.by_position.side_effect = RuntimeError("boom")
         self.assertIsNone(geotag.locate_photo("k.jpg", self.gps))
+        self.by_dataset.assert_not_called()      # GPS is the most trusted source: a failure does not hand the photo to a weaker one
+        self.by_name.assert_not_called()
 
     def test_table_failure_does_not_stop_indexing(self):   # L-6
         self.by_dataset.side_effect = RuntimeError("table unreadable")
-        self.assertIsNone(geotag.locate_photo("k.jpg", self.plain))
+        self.assertIsNone(geotag.locate_photo("k.jpg", self.bare))       # nothing else to try
 
-    @unittest.expectedFailure
-    def test_table_failure_falls_through_to_landmark_metadata(self):   # L-6: known limit, today the whole lookup gives up
+    def test_table_failure_falls_through_to_landmark_metadata(self):   # L-6
         self.by_dataset.side_effect = RuntimeError("table unreadable")
         self.assertEqual(geotag.locate_photo("k.jpg", self.plain), {"place": "name"})
+
+    def test_table_and_name_failure_does_not_stop_indexing(self):   # L-6
+        self.by_dataset.side_effect = RuntimeError("table unreadable")
+        self.by_name.side_effect = RuntimeError("service down")
+        self.assertIsNone(geotag.locate_photo("k.jpg", self.plain))
 
 
 class ByPosition(unittest.TestCase):
