@@ -1,0 +1,69 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Expensive, temporary part of the ECS demo (stack clip-ecs-demo): ALB + one search task.
+  Created by gateway.py on request, deleted after 30 minutes without requests or after 8 hours.
+  No IAM resources here, so it needs no CAPABILITY_IAM (the roles live in clip-ecs-base).
+
+Parameters:
+  DemoToken: {Type: String, NoEcho: true, Description: "Only requests with this X-Demo-Token header reach the task"}
+
+Resources:
+  Alb:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Type: application
+      Scheme: internet-facing
+      Subnets: !Split [",", !ImportValue clip-ecs-Subnets]
+      SecurityGroups: [!ImportValue clip-ecs-AlbSg]
+      LoadBalancerAttributes: [{Key: idle_timeout.timeout_seconds, Value: "60"}]
+
+  Target:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      TargetType: ip
+      Protocol: HTTP
+      Port: 8080
+      VpcId: !ImportValue clip-ecs-VpcId
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 15
+      HealthyThresholdCount: 2
+      TargetGroupAttributes: [{Key: deregistration_delay.timeout_seconds, Value: "5"}]
+
+  Listener:              # default: fixed 403; only a request with the demo token goes to the task
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Alb
+      Protocol: HTTP
+      Port: 80
+      DefaultActions:
+        - Type: fixed-response
+          FixedResponseConfig: {StatusCode: "403", ContentType: text/plain, MessageBody: forbidden}
+
+  TokenRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Listener
+      Priority: 1
+      Conditions: [{Field: http-header, HttpHeaderConfig: {HttpHeaderName: X-Demo-Token, Values: [!Ref DemoToken]}}]
+      Actions: [{Type: forward, TargetGroupArn: !Ref Target}]
+
+  Search:
+    Type: AWS::ECS::Service
+    DependsOn: Listener
+    Properties:
+      ServiceName: clip-demo-search
+      Cluster: !ImportValue clip-ecs-Cluster
+      LaunchType: FARGATE
+      DesiredCount: 1
+      TaskDefinition: !ImportValue clip-ecs-SearchTask
+      HealthCheckGracePeriodSeconds: 180     # the model loads for a while before /health answers
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Split [",", !ImportValue clip-ecs-Subnets]
+          SecurityGroups: [!ImportValue clip-ecs-SearchSg]
+      LoadBalancers: [{ContainerName: search, ContainerPort: 8080, TargetGroupArn: !Ref Target}]
+
+Outputs:
+  AlbDns:           {Value: !GetAtt Alb.DNSName}
+  LoadBalancerName: {Value: !GetAtt Alb.LoadBalancerFullName}

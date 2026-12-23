@@ -1,6 +1,6 @@
-# CLIP Image Search on AWS: Project Report (Weeks 1-3)
+# CLIP Image Search on AWS: Project Report (Weeks 1-4)
 
-Author: Viktar Petrashkevich. Period: 8-21 December 2026. AWS account `<account-id>`, region `eu-north-1` (Stockholm).
+Author: Viktar Petrashkevich. Period: 8-22 December 2026. AWS account `<account-id>`, region `eu-north-1` (Stockholm).
 
 A Russian copy of this report is in [ReportRu.md](ReportRu.md).
 
@@ -13,6 +13,7 @@ The project is a text-to-image search service. A user types a phrase ("a photo o
 | 1 | Basic Lambda endpoint + pre-trained CLIP for zero-shot retrieval | Done. Amazon Location Service was missed at first and added on 21 December as location-aware search (section 1.7) |
 | 2 | Own embedding index + fallback to Amazon Bedrock on low confidence | Done and deployed |
 | 3 | SageMaker/MLflow tracking + privacy rule (no raw images, text-only logs) | Done for MLflow, training and privacy checks; some items remain open (see 4.6) |
+| 4 | Move heavy inference to ECS (Fargate); try EPAM dm.ai (DMTools) for PR review and test loops | Part A (ECS) done and verified except the throughput measurement; part B (dm.ai) started: installed and runs, nothing configured yet (section 5) |
 
 Key numbers:
 
@@ -539,7 +540,80 @@ Not checked: prices of SQS, Secrets Manager and data transfer; free tiers; the r
 5. **Protect against traffic, not against average use.** The Function URL is public and every query with a place can cost a `Geocode` call and a Bedrock call. Set reserved concurrency on the search function and add rate limiting (risk S-6 in [TestCases.md](TestCases.md)); the budget action is the last line, not the first.
 6. **Guard batch scripts.** A script that makes N paid calls should print the estimated price and stop above a limit (`--max-calls`), and a trial on 30 items should come first, as step 1 did.
 
-## 5. Repository map
+## 5. Week 4: ECS Fargate demo and dm.ai
+
+### 5.1 Decision and why
+
+Heavy work here is CLIP on CPU. On Lambda it showed a cold start of 10-30 s, 1.2 GB of 1.5 GB memory for a batch of 32 photos, and a 15-minute limit for mass indexing. Fargate has no GPU, but ViT-B/32 on CPU is enough. Five ways to use Fargate were compared (indexer only, search always on, search on demand, and so on). The December bill (section 4.8) decided the question: anything billed by the hour must exist only while it is used. The chosen variant:
+
+- **Indexer on Fargate (permanent but at zero cost when idle).** A worker reads the existing SQS queue and runs the same `indexer.sqs_handler` as the Lambda. The service has 0 tasks; a CloudWatch alarm on the queue starts one, another alarm stops it after 10 minutes of an empty queue.
+- **Search on Fargate only as a demo.** An ALB and one search task are created on request and deleted after 30 minutes without requests. Production search stays on Lambda unchanged.
+- **No NAT gateway.** Tasks run in the public subnets of the default VPC with a public IP (a NAT would cost about 33 USD a month).
+
+### 5.2 Architecture
+
+| Stack / part | Contents | Cost while idle |
+|---|---|---|
+| `clip-ecs-base` (permanent) | ECR repository `clip-ecs` (keeps 3 images), cluster, log group (30 days), roles, security groups, task definitions, worker service (0 tasks), scaling policies and two alarms, the CloudFormation service role for the demo stack | about 1 USD a month (estimate) |
+| `clip-ecs-gateway` (permanent) | A small Lambda with a Function URL ("waker") and the same Lambda on a 5-minute schedule ("reaper") | fractions of a cent |
+| `clip-ecs-demo` (temporary) | ALB, target group, listener rule, search service (1 task, 1 vCPU / 2 GB) | 0.09 USD per hour while it exists |
+
+- **Waker.** A request with the demo token creates the demo stack and answers 503 "starting" (the page reloads itself) until the task is healthy, then proxies to the ALB. A request without the token gets 403 and starts nothing. The token is a random string kept in a git-ignored file and in the Lambda environment, and it travels in a cookie after the first visit.
+- **Reaper.** Deletes the stack when it is older than 30 minutes and the ALB `RequestCount` over the last 30 minutes is 0, or when it is older than 8 hours in any case, or when it is in a failed state.
+- **ALB protection.** The listener answers 403 by default and forwards only requests with the header `X-Demo-Token`, so opening the ALB address directly is useless.
+- **Two stacks, not one.** The demo stack has no IAM resources, so the gateway can create and delete it through a service role limited to ELB and one ECS service, without `CAPABILITY_IAM`. The roles live in the permanent base stack.
+- **Worker behaviour.** [worker.py](worker.py) long-polls the queue, builds a Lambda-style event, and calls the unchanged `indexer.sqs_handler`. It deletes only handled messages; if a batch fails it retries message by message, so one bad message does not hold back the others, and a failed message stays in the queue and goes to the DLQ after 3 receives, exactly as with Lambda. SIGTERM finishes the batch in hand. [server.py](server.py) is a small standard-library HTTP server around `app.lambda_handler` for the demo task.
+
+### 5.3 Spending limits set before the first paid step
+
+A daily budget `ECS-Daily-2` (2 USD, only ECS, Elastic Load Balancing and ECR, e-mail at 50 % and 100 %). The stop policy `BudgetStopPaidServices` was extended (new version v2) with `ecs:CreateService`, `ecs:UpdateService`, `ecs:RunTask` and `elasticloadbalancing:Create*`, so the stop at 100 % of the monthly budget covers ECS too. Not tested, like the earlier stop action.
+
+### 5.4 What was verified on the real account
+
+| Check | Result |
+|---|---|
+| Image | 764 MB compressed in ECR (estimate before the build was 2.2 GB) |
+| Worker smoke test (Lambda mapping disabled) | A test photo was indexed by the worker: scale 0 to 1, indexing, then back to 0 about 11 minutes after the last message |
+| Demo start with a script | 249 s from the request until the stack was created (estimate was 4-7 minutes) |
+| ALB opened directly without the token | 403 |
+| Gateway without the token | 403, no stack was created |
+| Gateway with the token | page opens (200) |
+| One search through the gateway (`a photo of a castle`) | 5 results from the index in 0.5 s |
+| Automatic deletion | The stack started deleting at 18:24, about 32 minutes after the last request; afterwards no stack, no ALB, no target group, no task, and the worker service had 0 tasks |
+| Tests | 116 unit tests pass (95 before, plus the worker and the gateway); 3 expected failures are the known defects |
+
+The first two smoke runs proved nothing and are worth remembering. In the first, the script ran the smoke test before disabling the Lambda mapping, so Lambda indexed the photo. In the second, the mapping was still in the state `Disabling` and kept reading the queue for a while. Only the third run, with the mapping fully disabled and a log written by the worker in `/ecs/clip-ecs`, shows the worker did the work.
+
+### 5.5 Problems found while deploying
+
+1. A list parameter (`Subnets`) was passed with an escaped comma that PowerShell turned into a literal backslash: CloudFormation answered that the subnets did not exist. Nothing was created. Plain commas work in `aws cloudformation deploy`.
+2. The first demo stack rolled back: the ELB service-linked role did not exist in the account yet (no ALB had been created before), and the service role of the stack is not allowed to create it. The role was created once by the account owner (free), and the second attempt worked. This is better than granting `iam:CreateServiceLinkedRole` to an automatic role.
+3. The worker log had no application lines, because `logging` was not configured; the HuggingFace cache path warning showed that the user without a home directory could not write to its cache. Fixed with `logging.basicConfig` and `HF_HOME=/tmp/hf`, image rebuilt.
+4. The reaper looked broken at first: the stack was still alive 30 minutes after the first demo. The ALB metric showed why: the project's own verification requests (the 403 checks and a search) were counted as traffic, so the idle time started from them. The stack was deleted about 32 minutes after the last request, as designed.
+
+### 5.6 Not done / open
+
+- **Throughput measurement (A.5).** About 1000 new photos are to be uploaded by the project owner: half indexed by Lambda, half by the worker, with photos per minute, peak memory and price per 1000 photos. Not started. Photos with GPS or a landmark hint cost 0.004 USD each in Location Service (up to 4 USD for 1000), so their EXIF is checked before uploading.
+- **The Lambda event source mapping is disabled** (the cut-over was done for the smoke test); the worker now takes the queue. `deploy-ecs.ps1 -Rollback` enables it again.
+- **Cold start through the gateway** (first request, 503, page reload, answer) was not tried; the demo was started by script. The `p50`/`p95` latency against Lambda is not measured.
+- **Cost not yet seen in Cost Explorer.** The numbers above are from the price list (section 4.8) and from time on the clock; the real daily cost appears with a delay of about a day.
+- **Not tested:** a batch with many photos, a poison message and SIGTERM on the real queue; the stop action of the new budget.
+- **The gateway has no reserved concurrency** (new accounts often cannot set it); only the token protects it.
+
+### 5.7 Part B: dm.ai (DMTools), started
+
+Only the installation (B.1) has been done. The rest (credentials, skills, review, test loop, GitHub Actions) has not been started.
+
+- **Reading before running.** The installer `install.ps1` was downloaded to a new folder and read; its SHA-256 equals the one in the public manifest. It installs only to `~\.dmtools` and adds one folder to the user PATH, with no administrator rights. It was run as a local file with the version fixed (`v1.7.294`), not as `irm | iex`.
+- **Discrepancy with the documentation.** The README says Java 17+, but the installer requires **Java 23** and, when no Java is found, downloads a Temurin 23 JRE (about 40 MB, without a checksum) into `~\.dmtools\jre`. The JAR's SHA-256 was compared with the manifest and matched.
+- **Result.** `dmtools --version` gives 1.7.294; `dmtools list` returns the tool list as JSON (including a CLI tool with a command whitelist: `git`, `gh`, `aws` and others, extendable by an environment variable; to remember for the review of any agent configuration).
+- **Next.** Credentials (a Bedrock-only IAM user with a daily budget, a fine-grained GitHub token), skills for Claude Code, a review configuration, the test loop on the known defects IX-5, IX-12 and L-6, and a GitHub Actions workflow guarded by a label. The first `git push` of `main` is needed for the last step.
+
+### 5.8 MLA-C02 anchors
+
+ECS against Lambda for inference (CPU on Fargate, limits of Lambda), Fargate networking (public subnets with a public IP instead of NAT, security group chaining ALB to task), scaling a service from 0 on an SQS metric with step scaling and metric math, CloudFormation with a service role and the split into a permanent and a temporary stack, service-linked roles, and cost control with budgets and actions.
+
+## 6. Repository map
 
 | Path | Purpose |
 |---|---|
@@ -549,13 +623,14 @@ Not checked: prices of SQS, Secrets Manager and data transfer; free tiers; the r
 | [indexer.py](indexer.py), [vector_store.py](vector_store.py), [image_store.py](image_store.py), [clip_encoder.py](clip_encoder.py), [config.py](config.py) | Indexing and shared modules |
 | [Dockerfile](Dockerfile), [collect_model.py](collect_model.py), [requirements.txt](requirements.txt), [deploy.ps1](deploy.ps1) | Image build and deployment |
 | [queue-attributes.json](queue-attributes.json), [queue-redrive.json](queue-redrive.json), [aws-iam/](aws-iam/), [events/](events/) | SQS settings, IAM and S3 notification JSON, local test events (the last two folders are git-ignored) |
-| [infra/](infra/) | CloudFormation stacks and infrastructure scripts; [infra/smoke/](infra/smoke/) holds the smoke training job |
+| [worker.py](worker.py), [server.py](server.py), [gateway.py](gateway.py), [Dockerfile.ecs](Dockerfile.ecs) | Week 4: ECS queue worker, demo search server, gateway Lambda (waker and reaper), image for both ECS tasks |
+| [infra/](infra/) | CloudFormation stacks and infrastructure scripts; [infra/smoke/](infra/smoke/) holds the smoke training job; Week 4: [ecs-base.yaml](infra/ecs-base.yaml), [ecs-demo.yaml](infra/ecs-demo.yaml), [ecs-gateway.yaml](infra/ecs-gateway.yaml), [deploy-ecs.ps1](infra/deploy-ecs.ps1) (the demo token file `infra/.demo-token` is git-ignored) |
 | [eval/](eval/) | Query set, labelling page, evaluation, privacy check |
 | [train/](train/) | Fine-tuning script, launcher, data preparation |
 | [tests/ml_flow_tests.py](tests/ml_flow_tests.py) | The first MLflow connectivity test (one parameter, one metric) |
-| [tests/](tests/) | Unit tests (`unittest`, no AWS, network blocked): `python -I -m unittest discover -s tests -v`; 95 tests, 3 marked as known defects (the search policy is covered by `test_search.py`); [eval/place_eval.py](eval/place_eval.py) checks place queries on the live URL |
+| [tests/](tests/) | Unit tests (`unittest`, no AWS, network blocked): `python -I -m unittest discover -s tests -v`; 116 tests, 3 marked as known defects (the search policy is covered by `test_search.py`); [eval/place_eval.py](eval/place_eval.py) checks place queries on the live URL |
 
-## 6. Lessons that cost the most time
+## 7. Lessons that cost the most time
 
 1. **Deploy by digest and verify.** Lambda pinned an old image three times; `deploy.ps1` now checks that the running digest equals the pushed one.
 2. **Unsaved or stale files** looked like logic bugs. Check the file on disk and the file inside the image before debugging code.
@@ -567,3 +642,5 @@ Not checked: prices of SQS, Secrets Manager and data transfer; free tiers; the r
 8. **Check every item of the task list against the account**, not only the code. Location Service was missing for two weeks because nothing failed without it.
 9. **Probe an API on real data before designing around it.** The address geocoder looked fine on cities and was wrong on landmarks; the place-search API was right for landmarks and wrong for countries. Two small probes decided which call goes where.
 10. **Set a budget with an action before the first billed resource, and check the unit price before a batch.** An idle "Small" server cost 14.40 USD per day and 8771 Stored requests cost 35 USD; the old budget only sent e-mails. Costs of the first kind come from time, costs of the second from the number of calls and the price class, and both are visible in the price list in minutes.
+11. **Make anything billed by the hour delete itself, and check that it did.** The ECS demo stack removes itself 30 minutes after the last request; the proof was a look at the stack, the load balancers and the tasks after the deletion, not the schedule rule.
+12. **Switch a consumer off, then test its replacement.** Two smoke tests of the new worker passed because the old Lambda consumer was still reading the same queue; only the log of the worker proved who did the work.

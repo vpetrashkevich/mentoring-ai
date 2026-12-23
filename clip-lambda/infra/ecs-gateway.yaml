@@ -1,0 +1,72 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Gateway for the ECS demo (stack clip-ecs-gateway): a small Lambda with a Function URL that starts the
+  demo stack on request, and the same Lambda on a 5-minute schedule that deletes it when idle.
+  Costs fractions of a cent a month.
+
+Parameters:
+  CodeBucket: {Type: String}
+  CodeKey:    {Type: String}
+  DemoToken:  {Type: String, NoEcho: true}
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: "sts:AssumeRole"}]
+      ManagedPolicyArns: ["arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
+      Policies:
+        - PolicyName: manage-demo-stack
+          PolicyDocument:
+            Statement:
+              - Effect: Allow      # one stack name only
+                Action: ["cloudformation:CreateStack", "cloudformation:DeleteStack", "cloudformation:DescribeStacks"]
+                Resource: !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/clip-ecs-demo/*"
+              - Effect: Allow
+                Action: cloudwatch:GetMetricStatistics
+                Resource: "*"
+              - Effect: Allow      # the service role of clip-ecs-base, which has no IAM rights of its own beyond PassRole
+                Action: iam:PassRole
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/clip-ecs-cfn-role"
+                Condition: {StringEquals: {"iam:PassedToService": cloudformation.amazonaws.com}}
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: clip-ecs-gateway
+      Runtime: python3.12
+      Handler: gateway.lambda_handler
+      Role: !GetAtt Role.Arn
+      Timeout: 60
+      MemorySize: 256
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey}
+      Environment:
+        Variables:
+          DEMO_TOKEN: !Ref DemoToken
+          CFN_ROLE_ARN: !Sub "arn:aws:iam::${AWS::AccountId}:role/clip-ecs-cfn-role"
+
+  Url:
+    Type: AWS::Lambda::Url
+    Properties: {TargetFunctionArn: !Ref Function, AuthType: NONE}
+
+  UrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties: {FunctionName: !Ref Function, Action: "lambda:InvokeFunctionUrl", Principal: "*", FunctionUrlAuthType: NONE}
+
+  UrlInvokePermission:     # since late 2025 a Function URL needs both permissions
+    Type: AWS::Lambda::Permission
+    Properties: {FunctionName: !Ref Function, Action: "lambda:InvokeFunction", Principal: "*", InvokedViaFunctionUrl: true}
+
+  Schedule:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(5 minutes)
+      Targets: [{Id: reaper, Arn: !GetAtt Function.Arn}]
+
+  SchedulePermission:
+    Type: AWS::Lambda::Permission
+    Properties: {FunctionName: !Ref Function, Action: "lambda:InvokeFunction", Principal: events.amazonaws.com, SourceArn: !GetAtt Schedule.Arn}
+
+Outputs:
+  GatewayUrl: {Value: !GetAtt Url.FunctionUrl}

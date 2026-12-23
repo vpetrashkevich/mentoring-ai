@@ -13,3 +13,6 @@ clip-lambda/eval/labeling.html
 clip-lambda/train/captions.jsonl
 clip-lambda/graphify-out/
 __pycache__/
+
+# ECS demo token (never commit)
+clip-lambda/infra/.demo-token

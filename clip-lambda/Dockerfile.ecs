@@ -1,0 +1,37 @@
+FROM python:3.12-slim
+
+# Same layers as the Lambda Dockerfile. One image runs both ECS tasks:
+#   python worker.py   (index queue worker)    python server.py   (demo search server)
+ARG MODEL_ID=openai/clip-vit-base-patch32
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+
+ENV MODEL_ID=${MODEL_ID} \
+    MODEL_PATH=/opt/ml/model \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_DEFAULT_TIMEOUT=120 \
+    PIP_ROOT_USER_ACTION=ignore \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY requirements.txt /app/
+RUN pip install --extra-index-url ${TORCH_INDEX_URL} -r requirements.txt
+
+COPY collect_model.py /tmp/collect_model.py
+RUN HF_HOME=/tmp/hf python /tmp/collect_model.py && \
+    rm -rf /tmp/hf /tmp/collect_model.py && \
+    chmod -R a+rX ${MODEL_PATH} && \
+    ls -lh ${MODEL_PATH}
+
+ENV HF_HOME=/tmp/hf \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
+COPY app.py config.py clip_encoder.py image_store.py indexer.py vector_store.py index.html fallback.py places.py geotag.py worker.py server.py /app/
+
+# Not root. The AWS credentials come from the ECS task role.
+RUN useradd --system --no-create-home app
+USER app
+
+CMD ["python", "worker.py"]

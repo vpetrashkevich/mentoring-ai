@@ -1,0 +1,247 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Permanent part of the ECS demo (stack clip-ecs-base). Nothing here costs money while no task runs
+  (ECR storage, alarms and log storage only). The expensive part (ALB + search task) is the stack
+  clip-ecs-demo, created on request and deleted after 30 minutes of idle (see gateway.py).
+
+Parameters:
+  ImageTag:        {Type: String, Description: "Tag of the image in the clip-ecs repository"}
+  VpcId:           {Type: AWS::EC2::VPC::Id}
+  Subnets:         {Type: "List<AWS::EC2::Subnet::Id>", Description: "Public subnets (Fargate gets a public IP, no NAT)"}
+  ImagesBucket:    {Type: String}
+  VectorBucket:    {Type: String}
+  VectorIndex:     {Type: String}
+  DatasetPlaces:   {Type: String, Description: "s3://bucket/key of the dataset places table"}
+  QueueName:       {Type: String, Default: clip-index-events}
+
+Resources:
+  Repo:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: clip-ecs
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"description":"keep 3","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":3},"action":{"type":"expire"}}]}'
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties: {ClusterName: clip-ecs}
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: /ecs/clip-ecs, RetentionInDays: 30}
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: "sts:AssumeRole"}]
+      ManagedPolicyArns: ["arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]
+
+  WorkerRole:        # the indexer: same rights as clip-indexer-role, plus reading the queue
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: "sts:AssumeRole"}]
+      ManagedPolicyArns:
+        - !Sub "arn:aws:iam::${AWS::AccountId}:policy/ClipDatasetPlacesRead"
+        - !Sub "arn:aws:iam::${AWS::AccountId}:policy/ClipPlacesIndex"
+        - !Sub "arn:aws:iam::${AWS::AccountId}:policy/clip-vectors-001"
+        - !Sub "arn:aws:iam::${AWS::AccountId}:policy/clip-images-read"
+      Policies:
+        - PolicyName: read-index-queue
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"]
+                Resource: !Sub "arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:${QueueName}"
+
+  SearchRole:        # the demo search: same rights as the search Lambda role
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: "sts:AssumeRole"}]
+      ManagedPolicyArns:
+        - "arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess"
+        - !Sub "arn:aws:iam::${AWS::AccountId}:policy/ClipBedrockInvoke"
+        - !Sub "arn:aws:iam::${AWS::AccountId}:policy/ClipPlacesGeocode"
+        - !Sub "arn:aws:iam::${AWS::AccountId}:policy/clip-vectors-query"
+
+  AlbSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Demo ALB, port 80 (the listener only lets requests with the demo token through)
+      VpcId: !Ref VpcId
+      SecurityGroupIngress: [{IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}]
+
+  SearchSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Demo search task, 8080 only from the ALB
+      VpcId: !Ref VpcId
+      SecurityGroupIngress: [{IpProtocol: tcp, FromPort: 8080, ToPort: 8080, SourceSecurityGroupId: !Ref AlbSg}]
+
+  WorkerSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Indexer worker, no inbound traffic
+      VpcId: !Ref VpcId
+
+  WorkerTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: clip-indexer-worker
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "2048"
+      Memory: "4096"
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      TaskRoleArn: !GetAtt WorkerRole.Arn
+      ContainerDefinitions:
+        - Name: worker
+          Image: !Sub "${Repo.RepositoryUri}:${ImageTag}"
+          Command: [python, worker.py]
+          Essential: true
+          Environment:
+            - {Name: AWS_REGION, Value: !Ref "AWS::Region"}
+            - {Name: BUCKET_NAME, Value: !Ref ImagesBucket}
+            - {Name: VECTOR_BUCKET, Value: !Ref VectorBucket}
+            - {Name: VECTOR_INDEX, Value: !Ref VectorIndex}
+            - {Name: DATASET_PLACES, Value: !Ref DatasetPlaces}
+            - {Name: QUEUE_URL, Value: !Sub "https://sqs.${AWS::Region}.amazonaws.com/${AWS::AccountId}/${QueueName}"}
+            - {Name: OMP_NUM_THREADS, Value: "2"}
+            - {Name: LOG_LEVEL, Value: INFO}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref Logs, awslogs-region: !Ref "AWS::Region", awslogs-stream-prefix: worker}
+          StopTimeout: 120        # time to finish the batch in hand after SIGTERM
+
+  SearchTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: clip-demo-search
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "1024"
+      Memory: "2048"
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      TaskRoleArn: !GetAtt SearchRole.Arn
+      ContainerDefinitions:
+        - Name: search
+          Image: !Sub "${Repo.RepositoryUri}:${ImageTag}"
+          Command: [python, server.py]
+          Essential: true
+          PortMappings: [{ContainerPort: 8080}]
+          Environment:
+            - {Name: AWS_REGION, Value: !Ref "AWS::Region"}
+            - {Name: BUCKET_NAME, Value: !Ref ImagesBucket}
+            - {Name: VECTOR_BUCKET, Value: !Ref VectorBucket}
+            - {Name: VECTOR_INDEX, Value: !Ref VectorIndex}
+            - {Name: VECTOR_REGION, Value: !Ref "AWS::Region"}
+            - {Name: S3_PREFIX, Value: "test/"}
+            - {Name: FALLBACK_MODEL_ID, Value: "amazon.nova-lite-v1:0"}
+            - {Name: FALLBACK_CANDIDATES, Value: "10"}
+            - {Name: CONFIDENCE_MIN, Value: "0.27"}
+            - {Name: OMP_NUM_THREADS, Value: "1"}
+            - {Name: LOG_LEVEL, Value: INFO}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref Logs, awslogs-region: !Ref "AWS::Region", awslogs-stream-prefix: search}
+
+  WorkerService:           # desired 0: it is started by the queue alarm below
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: clip-indexer-worker
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      DesiredCount: 0
+      TaskDefinition: !Ref WorkerTask
+      NetworkConfiguration:
+        AwsvpcConfiguration: {AssignPublicIp: ENABLED, Subnets: !Ref Subnets, SecurityGroups: [!Ref WorkerSg]}
+
+  WorkerScalable:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Properties:
+      ServiceNamespace: ecs
+      ScalableDimension: ecs:service:DesiredCount
+      ResourceId: !Sub "service/${Cluster}/${WorkerService.Name}"
+      MinCapacity: 0
+      MaxCapacity: 1
+
+  ScaleUp:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: worker-up
+      PolicyType: StepScaling
+      ScalingTargetId: !Ref WorkerScalable
+      StepScalingPolicyConfiguration:
+        AdjustmentType: ExactCapacity
+        Cooldown: 60
+        StepAdjustments: [{MetricIntervalLowerBound: 0, ScalingAdjustment: 1}]
+
+  ScaleDown:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: worker-down
+      PolicyType: StepScaling
+      ScalingTargetId: !Ref WorkerScalable
+      StepScalingPolicyConfiguration:
+        AdjustmentType: ExactCapacity
+        Cooldown: 60
+        StepAdjustments: [{MetricIntervalUpperBound: 0, ScalingAdjustment: 0}]
+
+  QueueHasMessages:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: clip-worker-queue-has-messages
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !Ref QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref ScaleUp]
+
+  QueueEmpty:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: clip-worker-queue-empty
+      Metrics:
+        - {Id: visible, MetricStat: {Metric: {Namespace: AWS/SQS, MetricName: ApproximateNumberOfMessagesVisible, Dimensions: [{Name: QueueName, Value: !Ref QueueName}]}, Period: 60, Stat: Maximum}, ReturnData: false}
+        - {Id: inflight, MetricStat: {Metric: {Namespace: AWS/SQS, MetricName: ApproximateNumberOfMessagesNotVisible, Dimensions: [{Name: QueueName, Value: !Ref QueueName}]}, Period: 60, Stat: Maximum}, ReturnData: false}
+        - {Id: total, Expression: "visible + inflight", ReturnData: true}
+      EvaluationPeriods: 10
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref ScaleDown]
+
+  CfnRole:                 # used by gateway.py to create/delete the demo stack: no IAM resources in that stack
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: clip-ecs-cfn-role
+      AssumeRolePolicyDocument:
+        Statement: [{Effect: Allow, Principal: {Service: cloudformation.amazonaws.com}, Action: "sts:AssumeRole"}]
+      Policies:
+        - PolicyName: demo-stack
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: ["elasticloadbalancing:*", "ecs:CreateService", "ecs:UpdateService", "ecs:DeleteService",
+                         "ecs:DescribeServices", "ec2:Describe*"]
+                Resource: "*"
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: [!GetAtt ExecutionRole.Arn, !GetAtt SearchRole.Arn]
+
+Outputs:
+  RepoUri:      {Value: !GetAtt Repo.RepositoryUri}
+  CfnRoleArn:   {Value: !GetAtt CfnRole.Arn, Export: {Name: clip-ecs-CfnRoleArn}}
+  ClusterName:  {Value: !Ref Cluster, Export: {Name: clip-ecs-Cluster}}
+  VpcId:        {Value: !Ref VpcId, Export: {Name: clip-ecs-VpcId}}
+  Subnets:      {Value: !Join [",", !Ref Subnets], Export: {Name: clip-ecs-Subnets}}
+  AlbSg:        {Value: !Ref AlbSg, Export: {Name: clip-ecs-AlbSg}}
+  SearchSg:     {Value: !Ref SearchSg, Export: {Name: clip-ecs-SearchSg}}
+  SearchTask:   {Value: !Ref SearchTask, Export: {Name: clip-ecs-SearchTask}}
