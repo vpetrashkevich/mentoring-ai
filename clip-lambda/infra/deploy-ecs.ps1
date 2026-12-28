@@ -38,6 +38,7 @@ function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 
 function Run {
     param([scriptblock]$Command, [int]$Attempts = 1)
+    $ErrorActionPreference = "Continue"   # PS 5.1: native stderr (podman progress) must not abort; exit code is checked below
     for ($i = 1; $i -le $Attempts; $i++) {
         & $Command
         if ($LASTEXITCODE -eq 0) { return }
