@@ -16,12 +16,13 @@
 | Папка | Роль | Главные файлы |
 |---|---|---|
 | `common/` | Общее для поиска и индексации | `clip_encoder.py` (единственное место, где считаются векторы), `vector_store.py` (S3 Vectors), `image_store.py` (чтение картинок из S3), `config.py` (все переменные окружения) |
-| `search/` | Lambda поиска | `app.py` (вход, склейка), `places.py` («где» из запроса → фильтр по месту), `fallback.py` (вызовы Bedrock), `index.html` (страница) |
+| `search/` | Lambda поиска | `app.py` (вход, склейка), `query.py` (запрос → «что» и «где»), `places.py` («где» → области-фильтры), `fallback.py` (проверка фото в Bedrock), `index.html` (страница) |
 | `indexing/` | Индексация | `indexer.py` (Lambda и локальный запуск), `worker.py` (то же из очереди SQS на ECS), `geotag.py` (где снята фотография) |
 | `demo/` | Демо-стенд на ECS | `server.py` (HTTP-обёртка над `app.lambda_handler`), `gateway.py` (Lambda: поднимает и удаляет стенд) |
 | `geo/` | Таблица мест для фото из датасета | `enrich_index.py` (строит), `dataset_places.json` (результат), `wikidata.json` (кэш) |
+| `gld/` | Общее для скриптов `eval/`, `geo/`, `train/`, `infra/smoke/` | `dataset.py` (разметка GLDv2, ключи фото), `stacks.py` (образ и стеки SageMaker) |
 | `eval/` | Оценка качества поиска | `queries.json`, `labels.json`, `eval.py` (подбор порога), `place_eval.py`, `privacy_check.py` |
-| `train/` | Дообучение CLIP на SageMaker | `entry.py` (внутри задачи), `run_job.py` (запуск), `prepare_data.py` |
+| `train/` | Дообучение CLIP на SageMaker | `entry.py` (внутри задачи), `run_job.py` (запуск), `prepare_data.py`; запуск как модуль: `python -m train.run_job` |
 | `infra/` | CloudFormation и скрипты деплоя | `deploy-lambda.ps1`, `deploy-ecs.ps1`, `deploy-infra.ps1`, `*.yaml` |
 | `tests/` | Unit-тесты без AWS и сети | `support.py` (общие подделки), `test_*.py` |
 | `docs/` | Документы | `ReportEn.md` / `ReportRu.md` (история и решения), `TestCases.md`, `Refactoring.md`, `Review.md` |
@@ -33,7 +34,7 @@
 ```
 браузер → Function URL → search/app.py: lambda_handler
   1. parse_query                 проверка текста (не пустой, до 200 символов)
-  2. places.locate               Bedrock делит запрос на «что» и «где»
+  2. query.locate                Bedrock делит запрос на «что» и «где»
                                  ("castle in Japan" → "castle" + "Japan"); без Bedrock — правила
   3. places.areas                «где» → список областей от точной к грубой:
                                  геокодер (Location Service) → ответ модели → без области
@@ -73,8 +74,9 @@ S3 (ObjectCreated) → SQS → indexing/worker.py (ECS)  или  Lambda clip-ind
 | поменять порог уверенности | `CONFIDENCE_MIN` в окружении Lambda, значение подбирать через `eval/eval.py` |
 | включить/выключить Bedrock | `FALLBACK_MODEL_ID` (пусто = выключено) |
 | добавить источник места фото | `indexing/geotag.py`, функция `locate_photo` |
-| поменять разбор «что/где» | `search/places.py`: `_SPLIT`, `split_query`, `_by_rules` |
+| поменять разбор «что/где» | `search/query.py`: `_SPLIT`, `split_query`, `_by_rules` |
 | добавить переменную окружения | `common/config.py`; обязательные — через `config.require(...)` в точке входа |
+| поменять, как «где» превращается в фильтр | `search/places.py`: `areas`, `GROUPS`, `parse_places` |
 | изменить запись в индекс | `indexing/indexer.py`: `to_record`, `build_records` |
 
 ## Все переменные окружения
@@ -96,13 +98,13 @@ python -I -m unittest discover -s tests -v     # ~130 тестов, 1 секун
 1. `common/config.py` — какие бывают настройки.
 2. `common/clip_encoder.py`, `common/vector_store.py` — два кирпича.
 3. `search/app.py` — `search()` целиком; это сердце поиска.
-4. `search/places.py` — сверху вниз: `split_query` → `locate` → `areas`.
+4. `search/query.py` — `split_query` → `locate`; затем `search/places.py` — `areas`.
 5. `search/fallback.py` — короткий.
 6. `indexing/indexer.py` — `index_keys`, `build_records`, `to_record`.
 7. `indexing/geotag.py` — `locate_photo`.
 8. `tests/test_search.py` — как всё это проверяется.
 
-Остальное (`train/`, `eval/`, `infra/smoke/`, `geo/`) читать только когда придётся менять.
+Остальное (`train/`, `eval/`, `infra/smoke/`, `geo/`, `gld/`) читать только когда придётся менять.
 
 ## Словарь
 

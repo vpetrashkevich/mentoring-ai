@@ -1,7 +1,7 @@
 """Start the CLIP fine-tuning job on SageMaker (VPC, ml.g5.xlarge), wait until it ends and print its training lines.
 
 The settings (network, role, buckets, MLflow server) come from the CloudFormation outputs.
-Usage:  python train/run_job.py [--epochs 3] [--max-images 0]
+Usage:  python -m train.run_job [--epochs 3] [--max-images 0]
 """
 
 import argparse
@@ -14,12 +14,7 @@ from pathlib import Path
 import boto3
 from botocore.config import Config
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "infra" / "smoke"))
-from run_smoke_job import (  # the same training image and stack names as the smoke test
-    IMAGE,
-    STACKS,
-    outputs,
-)
+from gld.stacks import IMAGE, STACKS, outputs
 
 HERE = Path(__file__).resolve().parent
 

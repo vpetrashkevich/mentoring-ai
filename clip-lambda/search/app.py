@@ -8,10 +8,11 @@ against CONFIDENCE_MIN; only if no photo reaches it, Bedrock looks at the whole 
 import json
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from common import aws, clip_encoder, config, vector_store
-from search import fallback, places
+from search import fallback
+from search import query as place_query  # "query" is the argument name in search()
 
 logger = logging.getLogger()
 config.setup_logging(config.LOG_LEVEL)
@@ -34,16 +35,16 @@ def lambda_handler(event: dict, context: Any) -> dict:
         return response(400, {"error": str(exc)})
 
     try:
-        results, source, confident, area, approximate = search(query)
+        found = search(query)
     except Exception:
         logger.exception("Failed to process query %r", query)
         return response(500, {"error": "Internal server error"})
 
-    for result in results:
+    for result in found.results:
         result["url"] = presign(result["image"])
-    logger.info("query=%r source=%s area=%r results=%s", query, source, area, [r["image"] for r in results])
-    return response(200, {"query": query, "results": results, "source": source, "area": area,
-                          "approximate": approximate, "low_confidence": not confident})
+    logger.info("query=%r source=%s area=%r results=%s", query, found.source, found.area, [r["image"] for r in found.results])
+    return response(200, {"query": query, "results": found.results, "source": found.source, "area": found.area,
+                          "approximate": found.approximate, "low_confidence": not found.confident})
 
 
 def parse_query(event: dict) -> str:
@@ -60,14 +61,21 @@ def parse_query(event: dict) -> str:
     return query
 
 
-def search(query: str) -> tuple[list[dict], str, bool, str, bool]:
-    """Return (results, source "index" | "bedrock", whether the index was confident, area the search was limited to,
-    whether that area is only approximate)."""
+class SearchResult(NamedTuple):
+    results: list[dict]
+    source: str         # "index" | "bedrock"
+    confident: bool     # whether the index was confident
+    area: str           # the area the search was limited to ("" if none)
+    approximate: bool   # whether that area is only approximate
+
+
+def search(query: str) -> SearchResult:
+    """Find the photos for a query: first inside the place it names (if any), then ranked by what it asks for."""
     use_fallback = bool(config.FALLBACK_MODEL_ID)
     top_k = max(config.TOP_K, config.FALLBACK_CANDIDATES) if use_fallback else config.TOP_K
     results, area, approximate, bare, located = [], "", False, False, False
     subject = query   # what the photos are compared with: by the threshold and by Bedrock
-    place = places.locate(query)
+    place = place_query.locate(query)
     if place:   # "castle in Japan": where first. Look for "castle" among the photos located in Japan, exact areas first
         what, candidate_areas, bare = place
         vector = clip_encoder.embed_text(what)
@@ -78,7 +86,7 @@ def search(query: str) -> tuple[list[dict], str, bool, str, bool]:
                 area, approximate, subject = candidate["title"], candidate["approximate"], what
                 break
         if located and not results:   # a real place with no photo in the index: nothing to show, not a search everywhere
-            return [], "index", False, "", False
+            return SearchResult([], "index", False, "", False)
     if not located:   # no place in the query (or it is not one the geocoder knows): rank everything by the whole query
         bare = False
         results = vector_store.query(clip_encoder.embed_text(query), top_k)
@@ -97,7 +105,7 @@ def search(query: str) -> tuple[list[dict], str, bool, str, bool]:
         except Exception:
             logger.exception("Bedrock fallback failed, returning the index results")
             results = sample
-    return results[: config.TOP_K], source, confident, area, approximate
+    return SearchResult(results[: config.TOP_K], source, confident, area, approximate)
 
 
 def presign(key: str) -> str:

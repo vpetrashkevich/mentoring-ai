@@ -12,18 +12,16 @@ Usage:  python eval/build_queries.py --meta-dir <folder with the csv files>   (B
 """
 
 import argparse
-import csv
 import json
 import os
 import random
 import sys
 import tempfile
-import urllib.parse
 from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from common import image_store
+from gld.dataset import landmark_name, list_keys, rows
 
 TYPE_QUERIES, NATURAL_QUERIES, NAME_QUERIES = 25, 5, 15   # NATURAL_QUERIES are part of TYPE_QUERIES
 GENERIC_TYPES = {"building"}                              # too vague and overlaps with every building type
@@ -32,19 +30,6 @@ TRAPS = [
     "a purple elephant riding a bicycle on mars", "asdf qwer zxcv", "a red sports car",
     "people playing football", "a snowy mountain village", "an ancient temple in a jungle",
 ]
-
-
-def rows(path: Path):
-    with open(path, encoding="utf-8", newline="") as f:
-        yield from csv.DictReader(f)
-
-
-def list_keys(bucket: str) -> list[str]:
-    return sorted(image_store.list_image_keys(bucket))
-
-
-def landmark_name(category_url: str) -> str:
-    return urllib.parse.unquote(category_url.rsplit("Category:", 1)[-1]).replace("_", " ").strip()
 
 
 def with_article(word: str) -> str:

@@ -33,13 +33,12 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")   # does not override variables that are already set
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "eval"))
 sys.stdout.reconfigure(encoding="utf-8")
 
 import boto3
-import build_queries as gld
 
 from common import config, vector_store
+from gld import dataset
 from indexing import geotag
 
 TABLE = ROOT / "geo" / "dataset_places.json"
@@ -140,14 +139,14 @@ def place_of(name: str, position: tuple[float, float] | None) -> dict | None:
 
 
 def build_table(meta_dir: Path, bucket: str, limit: int) -> dict:
-    key_of = {Path(k).stem: k for k in gld.list_keys(bucket)}
-    landmark_of = {r["id"]: r["landmark_id"] for r in gld.rows(meta_dir / "train.csv") if r["id"] in key_of}
-    category = {r["landmark_id"]: r["category"] for r in gld.rows(meta_dir / "train_label_to_category.csv")}
+    key_of = {Path(k).stem: k for k in dataset.list_keys(bucket)}
+    landmark_of = {r["id"]: r["landmark_id"] for r in dataset.rows(meta_dir / "train.csv") if r["id"] in key_of}
+    category = {r["landmark_id"]: r["category"] for r in dataset.rows(meta_dir / "train_label_to_category.csv")}
     landmarks = sorted({lm for lm in landmark_of.values() if lm in category})
     if limit:
         landmarks = landmarks[:limit]
     titles = {lm: commons_title(category[lm]) for lm in landmarks}
-    names = {lm: gld.landmark_name(category[lm]) for lm in landmarks}
+    names = {lm: dataset.landmark_name(category[lm]) for lm in landmarks}
     wiki = wikidata_coordinates(list(titles.values()))
     with ThreadPoolExecutor(5) as pool:
         places = list(pool.map(lambda lm: place_of(names[lm], wiki[titles[lm]]), landmarks))
