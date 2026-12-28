@@ -23,7 +23,12 @@ for name, value in {
     os.environ[name] = value
 
 
-def _no_network(*args, **kwargs):
+_real_connect = socket.socket.connect
+
+
+def _no_network(sock, address, *args, **kwargs):
+    if isinstance(address, tuple) and address[0] in ("127.0.0.1", "::1"):   # asyncio on Windows connects a local socket pair
+        return _real_connect(sock, address, *args, **kwargs)
     raise AssertionError("unit tests must not use the network")
 
 

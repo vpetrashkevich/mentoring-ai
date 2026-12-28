@@ -18,7 +18,6 @@ Wikimedia is asked politely: 50 titles per call, answers cached in geo/wikidata.
 
 import argparse
 import json
-import os
 import sys
 import tempfile
 import time
@@ -29,11 +28,10 @@ from concurrent.futures import ThreadPoolExecutor
 from itertools import batched
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 ROOT = Path(__file__).resolve().parent.parent
-for line in (ROOT / ".env").read_text(encoding="utf-8").splitlines():
-    if "=" in line and not line.startswith("#"):
-        name, value = line.split("=", 1)
-        os.environ.setdefault(name.strip(), value.strip())
+load_dotenv(ROOT / ".env")   # does not override variables that are already set
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval"))
 sys.stdout.reconfigure(encoding="utf-8")
@@ -41,7 +39,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 import boto3  # noqa: E402
 import build_queries as gld  # noqa: E402  (list_keys, rows, landmark_name)
 from indexing import geotag  # noqa: E402  (these need the environment loaded above)
-from common import vector_store  # noqa: E402
+from common import config, vector_store  # noqa: E402
 
 TABLE = ROOT / "geo" / "dataset_places.json"
 WIKIDATA_CACHE = ROOT / "geo" / "wikidata.json"
@@ -211,6 +209,12 @@ if __name__ == "__main__":
                         help="keep the built table, add region and city to every landmark (ReverseGeocode), upload, update the index")
     args = parser.parse_args()
 
+    needed = ["BUCKET_NAME"] + ([] if args.skip_index or args.limit else ["VECTOR_BUCKET", "VECTOR_INDEX"])
+    try:
+        config.require(*needed)   # in .env or in the environment
+    except RuntimeError as exc:
+        sys.exit(f"{exc}. Put them in {ROOT / '.env'} or export them.")
+
     if args.regions:
         table = json.loads(TABLE.read_text(encoding="utf-8"))
         print(f"landmarks completed with region / city: {add_regions(table)}")
@@ -219,7 +223,7 @@ if __name__ == "__main__":
         if not args.skip_index:
             print(f"photos updated in the index: {write_index(table)}")
         sys.exit()
-    table = build_table(args.meta_dir, os.environ["BUCKET_NAME"], args.limit)
+    table = build_table(args.meta_dir, config.BUCKET_NAME, args.limit)
     sources = [p["source"] for p in table["landmarks"].values() if p]
     print(f"{len(table['photos'])} photos, {len(table['landmarks'])} landmarks: "
           f"{sources.count('wikidata')} from Wikidata, {sources.count('geocoder')} from the geocoder, "

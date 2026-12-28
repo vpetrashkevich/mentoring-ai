@@ -4,14 +4,9 @@ import io
 import json
 import re
 
-import boto3
-from botocore.config import Config
-
 from common import config
+from common.bedrock import Bedrock
 from common import image_store
-
-_client = boto3.client("bedrock-runtime", region_name=config.BEDROCK_REGION,
-                       config=Config(read_timeout=60, retries={"mode": "standard", "max_attempts": 3}))
 
 PROMPT = ('Search query: "{query}"\nBelow are {count} candidate photos, numbered in order. '
           'List the numbers of the photos that clearly match the query, best first. '
@@ -26,18 +21,12 @@ def verify(query: str, candidates: list[dict]) -> list[str]:
     for number, candidate in enumerate(candidates, 1):
         content += [{"text": f"Photo {number}:"},
                     {"image": {"format": "jpeg", "source": {"bytes": _jpeg(candidate["image"])}}}]
-    reply = _client.converse(modelId=config.FALLBACK_MODEL_ID,
-                             messages=[{"role": "user", "content": content}],
-                             inferenceConfig={"maxTokens": 100})
-    return parse(reply["output"]["message"]["content"][0]["text"], candidates)
+    return parse(Bedrock().converse_sync(content, max_tokens=100), candidates)
 
 
 def converse_text(prompt: str) -> str:
     """One text-only question to the fallback model (no photos are sent). Raises if the call fails."""
-    reply = _client.converse(modelId=config.FALLBACK_MODEL_ID,
-                             messages=[{"role": "user", "content": [{"text": prompt}]}],
-                             inferenceConfig={"maxTokens": 400, "temperature": 0})
-    return reply["output"]["message"]["content"][0]["text"]
+    return Bedrock().converse_sync([{"text": prompt}], max_tokens=400, temperature=0)
 
 
 def parse(text: str, candidates: list[dict]) -> list[str]:

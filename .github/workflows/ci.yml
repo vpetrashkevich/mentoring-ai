@@ -21,7 +21,7 @@ jobs:
           cache-dependency-path: clip-lambda/requirements.txt
       # Unit tests mock the model and AWS, so torch/transformers are not needed.
       - name: Install light dependencies
-        run: pip install boto3 "numpy<2" Pillow
+        run: pip install boto3 "numpy<2" Pillow python-dotenv
       - name: Unit tests
         run: python -I -m unittest discover -s tests -p "test_*.py" -v
 
