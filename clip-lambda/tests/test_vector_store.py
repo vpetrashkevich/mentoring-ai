@@ -4,7 +4,7 @@ import unittest
 from unittest import mock
 
 import support  # noqa: F401
-import vector_store
+from common import vector_store
 
 
 def query(vectors):

@@ -6,7 +6,7 @@ Every mode that changes AWS prints what it will cost and waits for you to type y
   -Smoke     upload one photo, wait until the worker indexes it, delete it (about 0.03 USD)
   -CutOver   disable the Lambda event source mapping: the worker takes over the queue
   -Rollback  enable the Lambda mapping again
-  -Gateway   package gateway.py and create/update the stack clip-ecs-gateway
+  -Gateway   package demo/gateway.py and create/update the stack clip-ecs-gateway
   -Up        create the demo stack (ALB + search task), print its address (about 0.06 USD per session)
   -Down      delete the demo stack
   -Teardown  delete demo, gateway and base stacks (the ECR repo must be empty: it is emptied here)
@@ -129,7 +129,7 @@ if ($Gateway) {
     $build = Join-Path $env:TEMP "clip-ecs-gateway"
     Remove-Item -Recurse -Force $build -ErrorAction SilentlyContinue
     New-Item -ItemType Directory $build | Out-Null
-    Copy-Item "$root\gateway.py", "$PSScriptRoot\ecs-demo.yaml" $build
+    Copy-Item "$root\demo\gateway.py", "$PSScriptRoot\ecs-demo.yaml" $build
     $zip = Join-Path $env:TEMP "clip-ecs-gateway.zip"
     Remove-Item -Force $zip -ErrorAction SilentlyContinue
     Compress-Archive -Path "$build\*" -DestinationPath $zip

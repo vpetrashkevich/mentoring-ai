@@ -17,7 +17,7 @@ from pathlib import PurePosixPath
 import boto3
 from botocore.config import Config
 
-import config
+from common import config
 
 logger = logging.getLogger(__name__)
 

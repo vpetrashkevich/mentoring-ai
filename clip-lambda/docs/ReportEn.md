@@ -34,16 +34,16 @@ The task: deploy a basic Lambda endpoint "using Amazon Location Service and a pr
 
 ### 1.2 First version: brute-force search
 
-The first version of [app.py](app.py) did everything on every request: list the bucket, download each image, encode it with CLIP, rank by similarity to the text vector. It worked on small prefixes and then hit the wall described below.
+The first version of [app.py](../search/app.py) did everything on every request: list the bucket, download each image, encode it with CLIP, rank by similarity to the text vector. It worked on small prefixes and then hit the wall described below.
 
 ### 1.3 The container image
 
-Files: [Dockerfile](Dockerfile), [collect_model.py](collect_model.py), [requirements.txt](requirements.txt), [.containerignore](.containerignore).
+Files: [Dockerfile](../Dockerfile), [collect_model.py](../infra/build/collect_model.py), [requirements.txt](../requirements.txt), [.containerignore](../.containerignore).
 
 Design decisions:
 
 - Base image `public.ecr.aws/lambda/python:3.12`, built for `linux/amd64` (Lambda architecture `x86_64`).
-- The CLIP weights are **baked into the image** at build time by [collect_model.py](collect_model.py) into a plain folder `/opt/ml/model` (`MODEL_PATH`). At runtime `HF_HUB_OFFLINE=1`, so Lambda never calls the Hugging Face Hub.
+- The CLIP weights are **baked into the image** at build time by [collect_model.py](../infra/build/collect_model.py) into a plain folder `/opt/ml/model` (`MODEL_PATH`). At runtime `HF_HUB_OFFLINE=1`, so Lambda never calls the Hugging Face Hub.
 - CPU-only torch (`--extra-index-url https://download.pytorch.org/whl/cpu`): Lambda has no GPU, and CUDA wheels would add several GB.
 - Layer order: dependencies first, source files last. Editing a `.py` file then rebuilds only the last layer instead of re-downloading torch.
 - Pinned versions: `torch==2.2.0`, `transformers==4.37.0`, `huggingface-hub==0.20.3`, `Pillow==13.0.0`, `boto3==1.44.22`, `numpy<2`.
@@ -66,7 +66,7 @@ Design decisions:
 
 ### 1.5 Running and debugging locally with podman
 
-- Local run uses the Lambda Runtime Interface Emulator inside the image (`podman run -p 9000:8080 ...`) and a test event ([events/test-event.json](events/test-event.json)).
+- Local run uses the Lambda Runtime Interface Emulator inside the image (`podman run -p 9000:8080 ...`) and a test event ([events/test-event.json](../events/test-event.json)).
 - Credentials: `NoCredentialsError` meant the keys did not reach the container (`-e AWS_ACCESS_KEY_ID` without a value takes the variable from the current shell). Temporary credentials (SSO, `ASIA...`) also need `AWS_SESSION_TOKEN`.
 - `AccessDenied on s3:ListBucket` was a wrong bucket name in `.env` (`clip-images-mentoring-ai-1` instead of `clip-images-mentoring-ai`). Bucket and prefix are environment variables, so no rebuild is needed.
 - In Windows PowerShell 5.1 `curl` is an alias of `Invoke-WebRequest`; use `curl.exe` or `Invoke-RestMethod`.
@@ -78,7 +78,7 @@ Lambda settings needed for a CLIP image (the defaults do not work): timeout (def
 
 Two problems showed up:
 
-1. **Lambda ran an old image.** The log showed code from the first version while ECR held a newer image. Lambda pins an image by digest, so after `podman push` the function must be updated explicitly with `update-function-code`. This led to [deploy.ps1](deploy.ps1) (section 2.9).
+1. **Lambda ran an old image.** The log showed code from the first version while ECR held a newer image. Lambda pins an image by digest, so after `podman push` the function must be updated explicitly with `update-function-code`. This led to [deploy-lambda.ps1](../infra/deploy-lambda.ps1) (section 2.9).
 2. **Brute force does not scale.** A prefix with 1012 images ran for the full 600 s without finishing. The measured data (130 MB for 1012 files, CPU above 1000 percent) showed the cost was computation, not download: every request re-encoded every image one by one, and torch threads oversubscribed the visible cores. The conclusion was architectural: encode images once, store the vectors, and encode only the text per request. This is Week 2.
 
 ### 1.7 Amazon Location Service: location-aware search (added on 21 December)
@@ -92,7 +92,7 @@ Goal: use Location Service for something the search really needs. A query such a
 - `Geocode` is an address geocoder and is bad at landmarks ("Nagoya Castle" became the town New Castle in Delaware). `SearchText` (search for points of interest) found the right object in about 7 of 10 test names. For countries, regions and cities in the query the opposite holds: `Geocode` is accurate and returns a bounding box (`MapView`), while `SearchText("Japan")` returns a shop. So: `SearchText` for photo names, `Geocode` for places in queries.
 - Storing results requires `IntendedUse="Storage"` (billed as Stored, 4.00 USD per 1000 requests, against 0.50 USD for single use; section 4.8).
 
-**Step 1: put a place on every photo by geocoding names** (first version of [geo/enrich_index.py](geo/enrich_index.py); replaced by step 4, kept here because it shows why the dataset source was added).
+**Step 1: put a place on every photo by geocoding names** (first version of [geo/enrich_index.py](../geo/enrich_index.py); replaced by step 4, kept here because it shows why the dataset source was added).
 
 1. Geocode each distinct landmark name from `train/captions.jsonl` with `SearchText` (5 threads; the cache file `geo/geo.json` of that version has been deleted).
 2. Trust only an answer of type `PointOfInterest` whose title shares at least half of the name's words (4+ letters) with the name. This removed wrong matches such as "Brenner railway" -> a driving school in Slovakia and "Hoher Sonnblick" -> a guest house in Germany. A dry run on 30 names (the index untouched) was inspected before the full run.
@@ -101,15 +101,15 @@ Goal: use Location Service for something the search really needs. A query such a
 
 Check of the metadata filter: a query with a bounding box of Japan returned 30 of 30 results inside the box, and the first result was the query photo itself.
 
-**Step 2: understand the place in a query** ([places.py](places.py), used by `search()` in [app.py](app.py)).
+**Step 2: understand the place in a query** ([places.py](../search/places.py), used by `search()` in [app.py](../search/app.py)).
 
 1. A pattern `<what> in|near|around <where>` splits the query: "a castle in Japan" -> "a castle" + "Japan".
 2. Only the `<where>` part goes to `Geocode` (the whole query would turn "castle" into a US town). The answer is accepted when the match score is at least 0.95 and the type is `Country` or `Region` (any letter case), or `Locality` or `SubRegion` if the user wrote the name with a capital letter. This keeps "a bridge in winter" from becoming a search in the town of Winter, Wisconsin.
 3. The box comes from `MapView`. `vector_store.query(..., box)` turns it into a metadata filter on `lat` and `lon` (`$gte` / `$lte` inside `$and`), so S3 Vectors does the filtering. Only the "what" part is embedded.
 4. If nothing is found inside the area, the search falls back to the plain query. If Location Service fails, the search works without it (`locate` returns nothing and logs the error). Lookups are cached in memory.
-5. The response has a new field `area`, every result has `place` and, when the photo has one, `lat` and `lon` rounded to 3 decimals (added later); [index.html](index.html) shows the place and the coordinates ("35.063, 134.005") under each photo and "Limited to photos located in <area>." in the status line.
+5. The response has a new field `area`, every result has `place` and, when the photo has one, `lat` and `lon` rounded to 3 decimals (added later); [index.html](../search/index.html) shows the place and the coordinates ("35.063, 134.005") under each photo and "Limited to photos located in <area>." in the status line.
 
-**Step 3: places are found automatically while indexing** (added later the same day; [geotag.py](geotag.py), used by [indexer.py](indexer.py)). The indexer only knows an S3 key, so the place has to come from the photo itself or from its upload:
+**Step 3: places are found automatically while indexing** (added later the same day; [geotag.py](../indexing/geotag.py), used by [indexer.py](../indexing/indexer.py)). The indexer only knows an S3 key, so the place has to come from the photo itself or from its upload:
 
 The sources, most trusted first (the order is my decision: a photo's own metadata is the most reliable, then the dataset, then everything else):
 
@@ -130,22 +130,22 @@ Live check of the source order after the dataset table was deployed (image `2026
 | Unknown id, metadata `landmark=Nagoya Castle` | `Nagoya Castle`, JP |
 | Unknown id, nothing | no place |
 
-Coordinates on the page were deployed afterwards (image `20261221-164212`). Live check: "a castle in Japan" returned area Japan with 5 results, each with `lat` and `lon` (for example Tsuyama Castle, 35.063, 134.005), and the served page contains the new display code. The page was not inspected in a browser. Unit test: [tests/test_vector_store.py](tests/test_vector_store.py).
+Coordinates on the page were deployed afterwards (image `20261221-164212`). Live check: "a castle in Japan" returned area Japan with 5 results, each with `lat` and `lon` (for example Tsuyama Castle, 35.063, 134.005), and the served page contains the new display code. The page was not inspected in a browser. Unit test: [tests/test_vector_store.py](../tests/test_vector_store.py).
 
 One finding: the table place of that photo is titled "Media contributed by the ETH-Bibliothek". The coordinates are right (ETH Zurich), but the Commons category is a collection name, not a landmark, so the title tells a user nothing. Names of that kind exist in the table; the area filter still works, the text under the photo is just poor.
 
-**Step 4: the dataset table** (my idea: GLDv2 photos already say what they show, so use that first; [geo/enrich_index.py](geo/enrich_index.py) rewritten). The GLDv2 files have no coordinates, but each landmark has a Wikimedia Commons category, and Commons and Wikidata do:
+**Step 4: the dataset table** (my idea: GLDv2 photos already say what they show, so use that first; [geo/enrich_index.py](../geo/enrich_index.py) rewritten). The GLDv2 files have no coordinates, but each landmark has a Wikimedia Commons category, and Commons and Wikidata do:
 
 1. Commons category -> Wikidata item (`wikibase_item` from the Commons API) -> coordinate property P625; if the item has none, its "category main topic" (P301) item is tried.
 2. The place name comes from `ReverseGeocode` of those coordinates (`geotag.by_position`); landmarks without Wikidata coordinates fall back to the name search of step 1 (`geotag.by_name`).
 3. Wikimedia answered HTTP 429 (too many requests) on the first full runs. The script now honors `Retry-After`, asks for 100 titles per call, sleeps 2 s between calls and keeps a cache (`geo/wikidata.json`), saved after every chunk. The next run, after a 60 s pause, finished.
-4. Output: [geo/dataset_places.json](geo/dataset_places.json) (`photos`: file id -> landmark id; `landmarks`: landmark id -> lat, lon, place, country, source), 438 KB, uploaded to `s3://ml-data-<account-id>-eu-north-1/geo/dataset_places.json`. The indexer reads it through the environment variable `DATASET_PLACES` (policy `ClipDatasetPlacesRead`, [aws-iam/dataset-places-read.json](aws-iam/dataset-places-read.json): `s3:GetObject` on that one object, attached to `clip-indexer-role`). The same run rewrote the place metadata of the photos already in the index.
+4. Output: [geo/dataset_places.json](../geo/dataset_places.json) (`photos`: file id -> landmark id; `landmarks`: landmark id -> lat, lon, place, country, source), 438 KB, uploaded to `s3://ml-data-<account-id>-eu-north-1/geo/dataset_places.json`. The indexer reads it through the environment variable `DATASET_PLACES` (policy `ClipDatasetPlacesRead`, [aws-iam/dataset-places-read.json](../aws-iam/dataset-places-read.json): `s3:GetObject` on that one object, attached to `clip-indexer-role`). The same run rewrote the place metadata of the photos already in the index.
 5. Result: 3058 photos, 2920 landmarks, **2822 landmarks (97 %) with a place**: 2632 from Wikidata, 190 from the geocoder; 98 without. 2958 of 3058 photos updated in the index.
 6. Hand check of 30 random landmarks against general knowledge: 28 are at the right place (for example Warwick Castle, Graslei in Ghent, Shimogamo shrine, Synevyr Lake). One has a generic title ("National Park and Wildlife Service", Australia) that tells the user little; one is correct but has no country code (Kyrenia castle). This is a sample of 30, not a measurement.
 
-**Permissions:** policy `ClipPlacesGeocode` ([aws-iam/geo-places.json](aws-iam/geo-places.json)): only `geo-places:Geocode`, only on the default provider in `eu-north-1`; attached to `ClipLambdaRole` (search). Policy `ClipPlacesIndex` ([aws-iam/geo-places-index.json](aws-iam/geo-places-index.json)): `geo-places:SearchText` and `geo-places:ReverseGeocode`, same provider; attached to `clip-indexer-role`. `s3vectors:GetVectors`, which the indexer needs to keep stored places, was already in its vector policy. The batch script runs with the developer's own permissions.
+**Permissions:** policy `ClipPlacesGeocode` ([aws-iam/geo-places.json](../aws-iam/geo-places.json)): only `geo-places:Geocode`, only on the default provider in `eu-north-1`; attached to `ClipLambdaRole` (search). Policy `ClipPlacesIndex` ([aws-iam/geo-places-index.json](../aws-iam/geo-places-index.json)): `geo-places:SearchText` and `geo-places:ReverseGeocode`, same provider; attached to `clip-indexer-role`. `s3vectors:GetVectors`, which the indexer needs to keep stored places, was already in its vector policy. The batch script runs with the developer's own permissions.
 
-**Checks:** [tests/test_places.py](tests/test_places.py) (parsing, the acceptance rules, a Location Service failure; no AWS calls) and the live function after the deployment (image `20261221-131646`):
+**Checks:** [tests/test_places.py](../tests/test_places.py) (parsing, the acceptance rules, a Location Service failure; no AWS calls) and the live function after the deployment (image `20261221-131646`):
 
 | Query | Area used | Result |
 |---|---|---|
@@ -157,7 +157,7 @@ One finding: the table place of that photo is titled "Media contributed by the E
 | a castle in Atlantis | none | plain search (no such place) |
 | a photo of a castle | none | as before |
 
-**Step 5: exact areas, from country down to city, then Bedrock** (added after I saw the box leaks; [places.py](places.py), measured with [eval/place_eval.py](eval/place_eval.py)). Measurements on the dataset table that led to it: the box of Cambodia held 4 photos from Cambodia, 1 from Vietnam and 1 from Thailand; the box of France 175 French photos and about 270 foreign ones (DE 81, ES 48, CH 45); the box of Paris was already tight (30 photos, all French). The geocoder also fails on non-administrative names: "Alps" gave three US villages, "Scandinavia" a town in Wisconsin, "Disneyland" only the Anaheim park, and French Guiana, Reunion, Hong Kong and Puerto Rico are separate "countries".
+**Step 5: exact areas, from country down to city, then Bedrock** (added after I saw the box leaks; [places.py](../search/places.py), measured with [eval/place_eval.py](../eval/place_eval.py)). Measurements on the dataset table that led to it: the box of Cambodia held 4 photos from Cambodia, 1 from Vietnam and 1 from Thailand; the box of France 175 French photos and about 270 foreign ones (DE 81, ES 48, CH 45); the box of Paris was already tight (30 photos, all French). The geocoder also fails on non-administrative names: "Alps" gave three US villages, "Scandinavia" a town in Wisconsin, "Disneyland" only the Anaheim park, and French Guiana, Reunion, Hong Kong and Puerto Rico are separate "countries".
 
 Each photo stores `country`, `region`, `locality` next to `lat`, `lon`, `place` (the indexer writes them from the same `ReverseGeocode` answer; the 2822 landmarks of the table and 2958 index records were completed once with `geo/enrich_index.py --regions`). A query phrase `<what> in|near|around|at <where>` is resolved into areas, tried in this order; the first one that holds a photo wins, none means a plain search:
 
@@ -165,13 +165,13 @@ Each photo stores `country`, `region`, `locality` next to `lat`, `lon`, `place` 
 2. **Region or city**: the stored `region` or `locality` equals the geocoder's own name and the country matches; a name used in several countries (Springfield) gives an `or` of all of them. If that finds nothing, the box of the place plus the country.
 3. **Bedrock, text only** (Nova Lite, no photos sent): for names the geocoder cannot place or a town without photos, written with a capital letter ("the Alps", "Disneyland", "Scandinavia"). The model answers with countries and an approximate box per place; the code checks the answer (two-letter codes, a rectangle smaller than a continent, at most 6 places) and builds an `or`. The page says "approximate area, estimated by AI". A model or Location Service failure leads to the plain search.
 
-Result ([eval/place_baseline.txt](eval/place_baseline.txt) before, [eval/place_after.txt](eval/place_after.txt) after, 25 live queries): results from outside the expected countries **22 of 100 before, 0 of 85 after**. Cambodia: 4 Cambodian photos instead of 5 with one from Thailand. France, Germany, Norway, Switzerland, Russia, Bavaria: only their own photos. "the Alps": AT, CH. "Scandinavia": DK, SE (not Wisconsin). "at Disneyland": 1 photo (Shanghai). The count fell because the filters are stricter and the Bedrock image check removes poor matches. Latency: 0.2 to 0.4 s warm; queries that reach the model took 1.5 to 3.9 s. Unit tests cover the cascade, the territory table, the answer validation, caching and failures (no AWS).
+Result ([eval/place_baseline.txt](../eval/place_baseline.txt) before, [eval/place_after.txt](../eval/place_after.txt) after, 25 live queries): results from outside the expected countries **22 of 100 before, 0 of 85 after**. Cambodia: 4 Cambodian photos instead of 5 with one from Thailand. France, Germany, Norway, Switzerland, Russia, Bavaria: only their own photos. "the Alps": AT, CH. "Scandinavia": DK, SE (not Wisconsin). "at Disneyland": 1 photo (Shanghai). The count fell because the filters are stricter and the Bedrock image check removes poor matches. Latency: 0.2 to 0.4 s warm; queries that reach the model took 1.5 to 3.9 s. Unit tests cover the cascade, the territory table, the answer validation, caching and failures (no AWS).
 
 **Step 6: check every photo of a sample of 10, Bedrock only when nothing matches** (I suspected that only the first photo was checked, and that was true: the decision "index or Bedrock" used the similarity of the first photo only). New policy in `app.search`: take 10 photos from the index (inside the area when the query names one), keep each photo that itself reaches `CONFIDENCE_MIN` (0.27), show up to 5; only when **no** photo reaches it, send the query and all 10 photos to Bedrock, which keeps those that fit. `FALLBACK_CANDIDATES` is now 10 (code default and the search function's environment); a failed Bedrock call returns the index sample.
 
-Why 0.27 per photo is acceptable: replayed on the 50 labelled queries ([eval/per_photo_floor.py](eval/per_photo_floor.py), offline): with the floor 0.27 the relevant photos shown per answerable query go from 2.81 to 2.76, precision rises from 0.47 to 0.56, and 6 of 8 no-answer queries return nothing (0 of 8 without a floor); no answerable query is left empty.
+Why 0.27 per photo is acceptable: replayed on the 50 labelled queries ([eval/per_photo_floor.py](../eval/per_photo_floor.py), offline): with the floor 0.27 the relevant photos shown per answerable query go from 2.81 to 2.76, precision rises from 0.47 to 0.56, and 6 of 8 no-answer queries return nothing (0 of 8 without a floor); no answerable query is left empty.
 
-Live result ([eval/place_after_sample10.txt](eval/place_after_sample10.txt)): still 0 results from outside the expected countries, but **fewer photos per query**: of the 25 queries 7 return 5 photos, 14 return 1 to 4, 4 return none (Reunion, Disneyland, Paris Texas, Atlantis). Examples: "a castle in Japan" 1 photo (similarities of the sample were 0.276, 0.266, 0.255, ...), "a church in Paris" 1, "a harbor in Hong Kong" 1. Plain queries: "a photo of a castle" 5, "a snowy mountain village" 2. The threshold was tuned on the first photo, and photos at ranks 2 to 5 are naturally weaker, so a strict per-photo floor trades quantity for precision; the floor can be lowered (0.25 keeps 4.48 photos per query on the labelled set but lets 6 of 8 no-answer queries show photos) if more results are preferred. "a castle in Atlantis" now returns nothing with the label "Atlantis (approximate)": the model invented an area for a place that does not exist and no photo in it passed the checks.
+Live result ([eval/place_after_sample10.txt](../eval/place_after_sample10.txt)): still 0 results from outside the expected countries, but **fewer photos per query**: of the 25 queries 7 return 5 photos, 14 return 1 to 4, 4 return none (Reunion, Disneyland, Paris Texas, Atlantis). Examples: "a castle in Japan" 1 photo (similarities of the sample were 0.276, 0.266, 0.255, ...), "a church in Paris" 1, "a harbor in Hong Kong" 1. Plain queries: "a photo of a castle" 5, "a snowy mountain village" 2. The threshold was tuned on the first photo, and photos at ranks 2 to 5 are naturally weaker, so a strict per-photo floor trades quantity for precision; the floor can be lowered (0.25 keeps 4.48 photos per query on the labelled set but lets 6 of 8 no-answer queries show photos) if more results are preferred. "a castle in Atlantis" now returns nothing with the label "Atlantis (approximate)": the model invented an area for a place that does not exist and no photo in it passed the checks.
 
 **Step 7: a query that is only a place name** (found by me: "Vietnam" returned photos from Thailand and Japan). Only phrases with "in", "near", "around" or "at" were understood as places; the bare word went to the ordinary meaning search, where "Vietnam" is weakly tied to countries. Now a query of at most 3 words that is itself a country, region or (capitalized) city is searched by area (`places.locate` returns a flag `bare`). Every photo inside the area counts as a match without the 0.27 threshold, because location is the criterion; the model step is not used for bare names (a model call for every capitalized word would be slow); if the area holds no photo, the ordinary search runs. Live check (image `20261221-182838`): "Vietnam" and "vietnam" 5 photos, all VN (0.2 to 0.4 s); "Cambodia" 4 KH; "Paris" 5 FR; "Japan" 5 JP; "castle" and "sunset" stay ordinary searches. Limits: "Vietnam temple" (a place and a word without a preposition) is still an ordinary search and shows photos from Taiwan, China and Indonesia; "a temple in Vietnam" works but returns 1 photo because of the per-photo threshold; the index holds only 5 Vietnamese photos. Guessing the place among the words of a query was not added: it would mistake "turkey sandwich" for Turkey.
 
@@ -188,7 +188,7 @@ Live result ([eval/place_after_sample10.txt](eval/place_after_sample10.txt)): st
 - Privacy: for a photo with GPS, the exact coordinates are stored in the index metadata (filterable fields) and sent to Location Service for the place name. Search responses return the place text and, since the page shows coordinates, `lat` and `lon` rounded to 3 decimals (about 100 m). The Function URL is public, so the exact point of a photo with its own GPS is never returned. The JPEG sent to Bedrock carries no EXIF. The logs hold no coordinates.
 - Costs: measured afterwards (section 4.8). The one-time runs made 8771 `Storage` requests that cost 35.08 USD, the second biggest item of the month. A newly indexed photo with a hint costs one `Storage` request (0.004 USD); one `Geocode` call per query with a place phrase costs 0.0005 USD.
 
-Test of the automatic part ([tests/test_geotag.py](tests/test_geotag.py) without AWS, and a live run on the deployed indexer; the three test photos and their vectors were deleted afterwards):
+Test of the automatic part ([tests/test_geotag.py](../tests/test_geotag.py) without AWS, and a live run on the deployed indexer; the three test photos and their vectors were deleted afterwards):
 
 | Test photo | Result in the index |
 |---|---|
@@ -212,12 +212,12 @@ The self-check also verifies that the JPEG built for Bedrock has no GPS block. T
    | batches, max 3 concurrent calls                  |- text -> CLIP vector (clip_encoder)
    v                                                  |- query S3 Vectors (top-K)
  Lambda clip-indexer (same image,                     |- top-1 similarity < CONFIDENCE_MIN ?
-   CMD indexer.sqs_handler)                           |     yes -> Bedrock Nova Lite checks candidates
+   CMD indexing.indexer.sqs_handler)                           |     yes -> Bedrock Nova Lite checks candidates
    |- created -> download -> CLIP -> put_vectors      |- presigned S3 URLs for the images
    '- removed -> delete_vectors                       '- JSON answer with "source": index | bedrock
 ```
 
-Both Lambda functions use **one image** and differ only in the `CMD`: `app.lambda_handler` for search, `indexer.sqs_handler` for indexing.
+Both Lambda functions use **one image** and differ only in the `CMD`: `search.app.lambda_handler` for search, `indexing.indexer.sqs_handler` for indexing.
 
 ### 2.2 Why S3 Vectors
 
@@ -229,13 +229,13 @@ The single-file `app.py` was split so the indexer and the search cannot drift ap
 
 | File | Role |
 |---|---|
-| [config.py](config.py) | All environment variables in one place; `require()` checks mandatory ones per handler |
-| [clip_encoder.py](clip_encoder.py) | The only place where vectors are computed (`embed_text`, `embed_images`, L2-normalized). Separate text and vision models loaded with `lru_cache` |
-| [image_store.py](image_store.py) | S3 reads: `list_image_keys` (paginated), `load_image(s)`, skips bad and missing files |
-| [vector_store.py](vector_store.py) | S3 Vectors: `put_vectors` (chunks of 500), `existing_keys`, `query`, `delete_vectors` |
-| [indexer.py](indexer.py) | `index_prefix` (bulk, resumable, stops before the Lambda timeout), `sqs_handler` (events), CLI entry point |
-| [app.py](app.py) | Search handler, page, presigned URLs |
-| [fallback.py](fallback.py) | Bedrock second opinion |
+| [config.py](../common/config.py) | All environment variables in one place; `require()` checks mandatory ones per handler |
+| [clip_encoder.py](../common/clip_encoder.py) | The only place where vectors are computed (`embed_text`, `embed_images`, L2-normalized). Separate text and vision models loaded with `lru_cache` |
+| [image_store.py](../common/image_store.py) | S3 reads: `list_image_keys` (paginated), `load_image(s)`, skips bad and missing files |
+| [vector_store.py](../common/vector_store.py) | S3 Vectors: `put_vectors` (chunks of 500), `existing_keys`, `query`, `delete_vectors` |
+| [indexer.py](../indexing/indexer.py) | `index_prefix` (bulk, resumable, stops before the Lambda timeout), `sqs_handler` (events), CLI entry point |
+| [app.py](../search/app.py) | Search handler, page, presigned URLs |
+| [fallback.py](../search/fallback.py) | Bedrock second opinion |
 
 Verification of the split: the separate text/vision models give exactly the same vectors as the original `CLIPModel` (cosine 1.0). Long queries are truncated to 77 tokens.
 
@@ -252,18 +252,18 @@ Similarity is `1 - distance` (cosine distance returned by S3 Vectors). The check
 
 S3 has no "new folder" event, only per-object events. The chosen design is one event per image through a queue (batching for torch, retries, a dead-letter queue):
 
-- Queue `clip-index-events`: visibility timeout 1800 s, redrive to `clip-index-dlq` after 3 failed receives ([queue-redrive.json](queue-redrive.json)).
-- Queue policy lets only S3 from this account and this bucket send messages ([queue-attributes.json](queue-attributes.json)).
-- Bucket notification: `ObjectCreated:*` and `ObjectRemoved:*` to the queue ([aws-iam/notification.json](aws-iam/notification.json)).
+- Queue `clip-index-events`: visibility timeout 1800 s, redrive to `clip-index-dlq` after 3 failed receives ([queue-redrive.json](../infra/sqs/queue-redrive.json)).
+- Queue policy lets only S3 from this account and this bucket send messages ([queue-attributes.json](../infra/sqs/queue-attributes.json)).
+- Bucket notification: `ObjectCreated:*` and `ObjectRemoved:*` to the queue ([aws-iam/notification.json](../aws-iam/notification.json)).
 - Event source mapping: batch 32, 60 s window (raised from 5 s on 21 December: after the first upload the function waits up to a minute to collect more photos into one batch), at most 3 concurrent invocations.
 - `sqs_handler` decodes keys (`no+such%20file.jpg` becomes `no such file.jpg`), ignores `s3:TestEvent` (no `Records`), ignores folder placeholder objects (`5/`) and non-images, indexes created keys and deletes removed keys.
-- Local tests with five prepared events in [events/](events/): test event, removed, created, missing object, and a mixed batch. A missing object returns `invalid: 1` and a warning instead of failing the whole batch (`NoSuchKey` handling in [image_store.py](image_store.py)).
+- Local tests with five prepared events in [events/](../events/): test event, removed, created, missing object, and a mixed batch. A missing object returns `invalid: 1` and a warning instead of failing the whole batch (`NoSuchKey` handling in [image_store.py](../common/image_store.py)).
 
 Load test: a batch of uploads and deletions produced equal counts of images and vectors in every folder, the queue drained, no leftovers (`demo/`, `load-test/`).
 
 ### 2.6 IAM and permissions
 
-Principle of least privilege. Three managed policies (files in [aws-iam/](aws-iam/)):
+Principle of least privilege. Three managed policies (files in [aws-iam/](../aws-iam/)):
 
 | Who | Images (S3) | Vectors (S3 Vectors) | Other |
 |---|---|---|---|
@@ -282,7 +282,7 @@ Problems and lessons:
 
 Requirement: a page on the internet where the user types a query and sees five images. English only (Russian queries were explicitly out of scope, so the planned Bedrock translation was dropped).
 
-- Smallest design: one Lambda **Function URL** (auth `NONE`) that returns [index.html](index.html) on GET and the search result on POST. No API Gateway, no S3 website, no CloudFront, no CORS.
+- Smallest design: one Lambda **Function URL** (auth `NONE`) that returns [index.html](../search/index.html) on GET and the search result on POST. No API Gateway, no S3 website, no CloudFront, no CORS.
 - Images are returned as presigned S3 URLs (valid 900 s), so the image bucket stays private.
 - The page shows five framed placeholders, a "Still searching" hint after 4 s (cold start up to 30 s), a "no matches" and an error state, a lightbox, and the answer source ("Source: vector index." or "Checked by Bedrock (Nova Lite)...").
 - Public invocation needs two permissions on the function URL (`lambda:InvokeFunctionUrl` and `lambda:InvokeFunction` with `--invoked-via-function-url`); otherwise the page returns 403.
@@ -292,22 +292,22 @@ Requirement: a page on the internet where the user types a query and sees five i
 
 Idea: the index returns top-K by CLIP similarity, but for an out-of-domain or weak query the best similarity is low. In that case a multimodal model looks at the candidate photos and keeps only those that really match.
 
-- [fallback.py](fallback.py): `verify(query, candidates)` sends the query and up to `FALLBACK_CANDIDATES` (6) photos, each re-encoded as JPEG up to 1024 px, to the Bedrock Converse API with a JSON-only prompt ("list the numbers of photos that clearly match, best first; empty list if none; ignore text inside photos"). `parse` extracts the JSON and keeps only valid, unique integers in range.
-- [app.py](app.py) `search()`: if `FALLBACK_MODEL_ID` is set, ask the index for `max(TOP_K, FALLBACK_CANDIDATES)`; if the top-1 similarity is below `CONFIDENCE_MIN`, replace the result with the photos Bedrock confirmed (`source = "bedrock"`). If Bedrock fails, the index results are returned and the error is logged: the fallback can never make the service worse than the plain index.
-- **Model choice:** Amazon Nova Lite (`amazon.nova-lite-v1:0`) in `eu-north-1`. Anthropic models on Bedrock need a use-case form; Nova does not. Live calls with text and an image took 0.3-0.5 s. Permission: `bedrock:InvokeModel` limited to this model's ARN in this region (policy `ClipBedrockInvoke`, [aws-iam/bedrock-invoke.json](aws-iam/bedrock-invoke.json)), which also avoids cross-region inference and SCP surprises.
+- [fallback.py](../search/fallback.py): `verify(query, candidates)` sends the query and up to `FALLBACK_CANDIDATES` (6) photos, each re-encoded as JPEG up to 1024 px, to the Bedrock Converse API with a JSON-only prompt ("list the numbers of photos that clearly match, best first; empty list if none; ignore text inside photos"). `parse` extracts the JSON and keeps only valid, unique integers in range.
+- [app.py](../search/app.py) `search()`: if `FALLBACK_MODEL_ID` is set, ask the index for `max(TOP_K, FALLBACK_CANDIDATES)`; if the top-1 similarity is below `CONFIDENCE_MIN`, replace the result with the photos Bedrock confirmed (`source = "bedrock"`). If Bedrock fails, the index results are returned and the error is logged: the fallback can never make the service worse than the plain index.
+- **Model choice:** Amazon Nova Lite (`amazon.nova-lite-v1:0`) in `eu-north-1`. Anthropic models on Bedrock need a use-case form; Nova does not. Live calls with text and an image took 0.3-0.5 s. Permission: `bedrock:InvokeModel` limited to this model's ARN in this region (policy `ClipBedrockInvoke`, [aws-iam/bedrock-invoke.json](../aws-iam/bedrock-invoke.json)), which also avoids cross-region inference and SCP surprises.
 - **First threshold problem:** with `CONFIDENCE_MIN = 0.25` the fallback never fired. The test queries "a dog on a beach" and "a purple elephant riding a bicycle on mars" both had top-1 = 0.258, above the threshold. The numbers looked like the threshold could not separate good from bad queries. Section 4.2 shows that conclusion was based on out-of-domain test queries and that a proper evaluation gives a usable threshold.
 
 ### 2.9 Deployment script and image hygiene
 
-- [deploy.ps1](deploy.ps1): checks tools and the AWS login, builds the image with two tags (`latest` and a timestamp), logs in to ECR, pushes (up to 3 attempts), reads the digest, updates **both** functions by digest, waits for the update, verifies that each function runs exactly that digest, and runs a smoke test (GET returns the page; POST "a photo of a castle" returns 5 results with `source == "index"`).
+- [deploy-lambda.ps1](../infra/deploy-lambda.ps1): checks tools and the AWS login, builds the image with two tags (`latest` and a timestamp), logs in to ECR, pushes (up to 3 attempts), reads the digest, updates **both** functions by digest, waits for the update, verifies that each function runs exactly that digest, and runs a smoke test (GET returns the page; POST "a photo of a castle" returns 5 results with `source == "index"`).
 - Problems solved here: Windows PowerShell 5.1 does not stop on a failing native command, so a `Run` wrapper checks the exit code and retries; piped text gets CR LF, which made `podman login --password-stdin` fail with "Authorization Token is invalid", so the token is written to a file and fed with `cmd /c "... < file"`.
-- ECR lifecycle policy ([aws-iam/ecr-lifecycle.json](aws-iam/ecr-lifecycle.json)): keep the 3 newest images (tags move, so a count rule works and a tag rule does not). The deploy script moves both functions to the newest image on every run, so they never sit in the deletion zone.
+- ECR lifecycle policy ([aws-iam/ecr-lifecycle.json](../aws-iam/ecr-lifecycle.json)): keep the 3 newest images (tags move, so a count rule works and a tag rule does not). The deploy script moves both functions to the newest image on every run, so they never sit in the deletion zone.
 - Pillow upgrade to 13.0.0: tested against the existing index (12 real photos: minimum cosine 1.000000 with the stored vectors; synthetic JPEG/PNG across versions 10.4 to 13.0 identical to 10.2), so no re-indexing was needed. Not tested: real PNG, WebP, GIF, BMP files.
 
 ### 2.10 Environment problems unrelated to the code
 
 - `aws s3vectors ... Could not connect to the endpoint` appeared and disappeared. The access problems to AWS were caused by the corporate network and have since been resolved on the network side. My own guess at the time (`*.api.aws` hosts resolve to IPv4 and IPv6 and the machine has no global IPv6) was inferred from indirect signs and was not confirmed.
-- The error handling built because of these problems is still useful and stays: `AWS_MAX_ATTEMPTS=10` and `AWS_RETRY_MODE=standard` in the scripts, boto3 clients with `Config(retries={"mode": "standard", "max_attempts": 10})`, the `Run` wrapper with retries in `deploy.ps1`, the resumable indexer, skipping of bad files, and SQS redelivery with a dead-letter queue. Lambda cold-start timeouts, HTTP 429 from Wikimedia and AWS throttling need the same mechanisms regardless of the network.
+- The error handling built because of these problems is still useful and stays: `AWS_MAX_ATTEMPTS=10` and `AWS_RETRY_MODE=standard` in the scripts, boto3 clients with `Config(retries={"mode": "standard", "max_attempts": 10})`, the `Run` wrapper with retries in `deploy-lambda.ps1`, the resumable indexer, skipping of bad files, and SQS redelivery with a dead-letter queue. Lambda cold-start timeouts, HTTP 429 from Wikimedia and AWS throttling need the same mechanisms regardless of the network.
 - `OSError: [Errno 16] Device or resource busy` in `getaddrinfo` in the middle of a long indexing run: a DNS failure in the podman chain (container, pasta forwarder, WSL, Windows/VPN), probably part of the same network problem (not verified). Not a code bug; the resumable indexer simply continued from the next run.
 - Missing files on disk: several times a file the code depended on was empty or old because the editor had not saved it (a dot on the tab). A stale local image gave the same symptom.
 
@@ -327,15 +327,15 @@ Task: "Set up SageMaker/MLflow tracking and enforce your privacy rule (stripping
 
 My decisions: classic SageMaker MLflow tracking server (not the new MLflow App); CloudFormation as IaC; SageMaker domain in **VpcOnly** mode with IAM authentication (the account has no IAM Identity Center); one availability zone and one NAT gateway to save money; small subnets (/27); fine-tuning planned as the next step.
 
-Three stacks, split by lifetime so the billed part can be deleted alone (files in [infra/](infra/)):
+Three stacks, split by lifetime so the billed part can be deleted alone (files in [infra/](../infra/)):
 
 | Stack | File | Contents |
 |---|---|---|
-| `clip-network` | [infra/network.yaml](infra/network.yaml) | Public subnet `172.31.100.0/27` (NAT), private subnet `172.31.100.32/27`, NAT gateway + Elastic IP, private route table with default route via NAT, free S3 gateway endpoint, domain security group with self-ingress. Availability zone parameter default `eu-north-1b` |
-| `clip-storage` | [infra/storage-iam.yaml](infra/storage-iam.yaml) | Buckets `mlflow-artifacts-<account-id>-eu-north-1` and `ml-data-<account-id>-eu-north-1` (encrypted, public access blocked, retained on delete, data bucket versioned); `MlflowServerRole`, `SageMakerExecutionRole`, managed policy `MlflowClientPolicy` |
-| `clip-sagemaker` | [infra/sagemaker.yaml](infra/sagemaker.yaml) | Domain `clip-mlops` (IAM, VpcOnly, JupyterLab idle shutdown 60 min), user profile `viktar`, MLflow tracking server `clip-eval` (Small), Model Registry group `clip-finetune` |
+| `clip-network` | [infra/network.yaml](../infra/network.yaml) | Public subnet `172.31.100.0/27` (NAT), private subnet `172.31.100.32/27`, NAT gateway + Elastic IP, private route table with default route via NAT, free S3 gateway endpoint, domain security group with self-ingress. Availability zone parameter default `eu-north-1b` |
+| `clip-storage` | [infra/storage-iam.yaml](../infra/storage-iam.yaml) | Buckets `mlflow-artifacts-<account-id>-eu-north-1` and `ml-data-<account-id>-eu-north-1` (encrypted, public access blocked, retained on delete, data bucket versioned); `MlflowServerRole`, `SageMakerExecutionRole`, managed policy `MlflowClientPolicy` |
+| `clip-sagemaker` | [infra/sagemaker.yaml](../infra/sagemaker.yaml) | Domain `clip-mlops` (IAM, VpcOnly, JupyterLab idle shutdown 60 min), user profile `viktar`, MLflow tracking server `clip-eval` (Small), Model Registry group `clip-finetune` |
 
-Scripts: [infra/deploy-infra.ps1](infra/deploy-infra.ps1) (deploys the three stacks in order; `-Teardown` deletes `clip-sagemaker` and `clip-network` and keeps `clip-storage`), [infra/open-mlflow.ps1](infra/open-mlflow.ps1) (presigned URL to the MLflow UI and open the browser), [infra/bedrock-logging.ps1](infra/bedrock-logging.ps1) (privacy, see 4.4).
+Scripts: [infra/deploy-infra.ps1](../infra/deploy-infra.ps1) (deploys the three stacks in order; `-Teardown` deletes `clip-sagemaker` and `clip-network` and keeps `clip-storage`), [infra/open-mlflow.ps1](../infra/open-mlflow.ps1) (presigned URL to the MLflow UI and open the browser), [infra/bedrock-logging.ps1](../infra/bedrock-logging.ps1) (privacy, see 4.4).
 
 Network design notes (MLA-C02 relevant):
 
@@ -361,13 +361,13 @@ Quotas (training): `ml.g5.xlarge` = 1 (spot 1, warm pool 1); `ml.g4dn.xlarge` an
 
 Goal: choose `CONFIDENCE_MIN` with data instead of guesses. The earlier claim "the threshold does not discriminate" came from out-of-domain probes; the service has to work on Google Landmarks v2 data.
 
-Steps (files in [eval/](eval/)):
+Steps (files in [eval/](../eval/)):
 
 1. **Ground-truth metadata.** The GLDv2 repository publishes `train.csv` (501.5 MB: id, url, landmark_id), `train_label_to_category.csv` (landmark id to Wikimedia category and name) and `train_label_to_hierarchical.csv` (supercategory, natural or human-made). All 3058 of my photos are labelled: 2920 distinct landmarks, mostly one photo per landmark, 2071 classes have a type, 576 types.
-2. **50 queries** ([eval/build_queries.py](eval/build_queries.py) writes [eval/queries.json](eval/queries.json)): 25 type queries ("a photo of a ..." from supercategories), 15 landmark-name queries, 10 trap queries that should have no answer (Eiffel Tower at night, Statue of Liberty, a cat sleeping on a sofa, a plate of pasta, a purple elephant riding a bicycle on mars, "asdf qwer zxcv", a red sports car, people playing football, a snowy mountain village, an ancient temple in a jungle).
-3. **Human labelling.** [eval/make_labeling_page.py](eval/make_labeling_page.py) builds a local page `labeling.html` (ignored by git because it contains presigned URLs) where the candidate photos of each query are ticked; the result is [eval/labels.json](eval/labels.json). Reviewed 50 of 50: type queries 187 of 250 photos ticked (dataset labels alone covered only 64), names 36 of 170, traps 9 of 100. Eight queries ended with no correct answer (the traps without a match plus one landmark query, "Rhiwbach Tramway"); 42 are answerable.
-4. **Collecting results** ([eval/collect_results.py](eval/collect_results.py)): runs in the container, mounts the current sources over the image, stores the top-10 for every query plus the Bedrock judge verdict on those candidates (`results.json`; 0 judge errors, mean 2.6 s per call).
-5. **Replaying thresholds** ([eval/eval.py](eval/eval.py)): computes for a list of thresholds `fallback_rate`, `precision`, `hit_rate`, `relevant_shown`, `no_answer_correct`, `irrelevant_shown`, `unjudged_returned` without calling AWS again. With `--tracking-uri` it writes one MLflow run per threshold into the experiment `confidence-threshold` (parameters, metrics, `per_query.json`). A `text_only()` guard refuses to log values that look like signed URLs or keys (`X-Amz-`, `AKIA`, `ASIA`, `data:image`).
+2. **50 queries** ([eval/build_queries.py](../eval/build_queries.py) writes [eval/queries.json](../eval/queries.json)): 25 type queries ("a photo of a ..." from supercategories), 15 landmark-name queries, 10 trap queries that should have no answer (Eiffel Tower at night, Statue of Liberty, a cat sleeping on a sofa, a plate of pasta, a purple elephant riding a bicycle on mars, "asdf qwer zxcv", a red sports car, people playing football, a snowy mountain village, an ancient temple in a jungle).
+3. **Human labelling.** [eval/make_labeling_page.py](../eval/make_labeling_page.py) builds a local page `labeling.html` (ignored by git because it contains presigned URLs) where the candidate photos of each query are ticked; the result is [eval/labels.json](../eval/labels.json). Reviewed 50 of 50: type queries 187 of 250 photos ticked (dataset labels alone covered only 64), names 36 of 170, traps 9 of 100. Eight queries ended with no correct answer (the traps without a match plus one landmark query, "Rhiwbach Tramway"); 42 are answerable.
+4. **Collecting results** ([eval/collect_results.py](../eval/collect_results.py)): runs in the container, mounts the current sources over the image, stores the top-10 for every query plus the Bedrock judge verdict on those candidates (`results.json`; 0 judge errors, mean 2.6 s per call).
+5. **Replaying thresholds** ([eval/eval.py](../eval/eval.py)): computes for a list of thresholds `fallback_rate`, `precision`, `hit_rate`, `relevant_shown`, `no_answer_correct`, `irrelevant_shown`, `unjudged_returned` without calling AWS again. With `--tracking-uri` it writes one MLflow run per threshold into the experiment `confidence-threshold` (parameters, metrics, `per_query.json`). A `text_only()` guard refuses to log values that look like signed URLs or keys (`X-Amz-`, `AKIA`, `ASIA`, `data:image`).
 
 Result (threshold = minimum top-1 similarity to trust the index; below it Bedrock judges the candidates):
 
@@ -391,12 +391,12 @@ Findings:
 
 I wanted a few-epoch run to exercise MLflow end to end.
 
-Files in [train/](train/):
+Files in [train/](../train/):
 
-- [train/prepare_data.py](train/prepare_data.py): builds `captions.jsonl` (3058 lines: `key`, `caption` = landmark name, `landmark_id`) and uploads it to `s3://ml-data-<account-id>-eu-north-1/clip-finetune/data/`. The file is not committed ([.gitignore](../.gitignore)).
-- [train/entry.py](train/entry.py): the training script. Group split by `landmark_id` (validation = landmarks the model has never seen: 2753 train photos, 305 validation photos), photos downloaded with 16 threads and pre-processed once, text tokenized (max 32 tokens). Task: given a landmark name, find its photo (text to image). Metrics: recall@1/5/10 and median rank, computed before training (epoch 0, the untouched model) and after every epoch. Training: CLIP contrastive loss, AdamW, lr 1e-5, weight decay 0.1, cosine schedule with 10 % warmup, bf16 autocast on GPU only, gradient clipping 1.0, batch 64, seed 42. MLflow: parameters, tags, `train_loss`, `learning_rate`, `grad_norm`, `logit_scale` every 5 steps, per-epoch metrics, system metrics (`log_system_metrics=True`), artifact `validation_ranks.json`. The model is saved to `SM_MODEL_DIR` and SageMaker uploads it to S3.
-- [train/run_job.py](train/run_job.py): launcher. Reads the stack outputs, uploads the source tarball, creates the training job on `ml.g5.xlarge` inside the VPC (private subnet, domain security group), polls every 30 s, prints the `TRAIN` and `MLFLOW` log lines and the billable seconds.
-- [train/requirements.txt](train/requirements.txt): the AWS deep-learning container installs it automatically from the source tarball.
+- [train/prepare_data.py](../train/prepare_data.py): builds `captions.jsonl` (3058 lines: `key`, `caption` = landmark name, `landmark_id`) and uploads it to `s3://ml-data-<account-id>-eu-north-1/clip-finetune/data/`. The file is not committed ([.gitignore](../../.gitignore)).
+- [train/entry.py](../train/entry.py): the training script. Group split by `landmark_id` (validation = landmarks the model has never seen: 2753 train photos, 305 validation photos), photos downloaded with 16 threads and pre-processed once, text tokenized (max 32 tokens). Task: given a landmark name, find its photo (text to image). Metrics: recall@1/5/10 and median rank, computed before training (epoch 0, the untouched model) and after every epoch. Training: CLIP contrastive loss, AdamW, lr 1e-5, weight decay 0.1, cosine schedule with 10 % warmup, bf16 autocast on GPU only, gradient clipping 1.0, batch 64, seed 42. MLflow: parameters, tags, `train_loss`, `learning_rate`, `grad_norm`, `logit_scale` every 5 steps, per-epoch metrics, system metrics (`log_system_metrics=True`), artifact `validation_ranks.json`. The model is saved to `SM_MODEL_DIR` and SageMaker uploads it to S3.
+- [train/run_job.py](../train/run_job.py): launcher. Reads the stack outputs, uploads the source tarball, creates the training job on `ml.g5.xlarge` inside the VPC (private subnet, domain security group), polls every 30 s, prints the `TRAIN` and `MLFLOW` log lines and the billable seconds.
+- [train/requirements.txt](../train/requirements.txt): the AWS deep-learning container installs it automatically from the source tarball.
 - Container: `763104351884.dkr.ecr.eu-north-1.amazonaws.com/pytorch-training:2.6.0-gpu-py312-cu126-ubuntu22.04-sagemaker` (script mode: hyperparameters become `--key value` arguments, channel `train` becomes `SM_CHANNEL_TRAIN`).
 
 Before paying for GPU time the script was run locally on 24 photos (CPU). That found two bugs: `landmark_id` was a string (fixed with `int(...)`), and bf16 autocast does not support the backward pass on this CPU (autocast is now enabled only on CUDA).
@@ -439,20 +439,20 @@ Where the rule was broken, and what was done:
 
 | Finding | Action |
 |---|---|
-| `LOG_LEVEL=DEBUG`: boto3 and urllib3 printed every signed AWS request including the temporary `X-Amz-Security-Token` | `LOG_LEVEL=INFO`, and `botocore` / `urllib3` loggers forced to WARNING in [app.py](app.py) and [indexer.py](indexer.py) even if someone sets DEBUG again |
+| `LOG_LEVEL=DEBUG`: boto3 and urllib3 printed every signed AWS request including the temporary `X-Amz-Security-Token` | `LOG_LEVEL=INFO`, and `botocore` / `urllib3` loggers forced to WARNING in [app.py](../search/app.py) and [indexer.py](../indexing/indexer.py) even if someone sets DEBUG again |
 | 477 events with `X-Amz-Security-Token` already in the CloudWatch log group | Log group deleted and recreated, retention 30 days |
 | Presigned URLs (they carry a token) could end up in logs | Log line holds only the query, the source and the image keys |
 | The fallback sends raw JPEGs to Bedrock; it is the only path by which pixels leave the account | Kept by design (documented), bytes are never stored; Bedrock does not train on customer data according to AWS documentation, which the owner should verify for their own case |
-| Bedrock model invocation logging could store images | [infra/bedrock-logging.ps1](infra/bedrock-logging.ps1) creates the log group `/aws/bedrock/model-invocations` (30 days), the role `BedrockInvocationLoggingRole`, and enables logging with **text delivery on and image, embedding, video and audio delivery off**. A logged event was inspected: no `/9j/` (JPEG in base64), no bytes; image parts appear as an empty `[image]` |
-| MLflow could receive images or signed URLs by mistake | `text_only()` guard in [eval/eval.py](eval/eval.py); the training script logs only numbers, parameters and `validation_ranks.json` |
+| Bedrock model invocation logging could store images | [infra/bedrock-logging.ps1](../infra/bedrock-logging.ps1) creates the log group `/aws/bedrock/model-invocations` (30 days), the role `BedrockInvocationLoggingRole`, and enables logging with **text delivery on and image, embedding, video and audio delivery off**. A logged event was inspected: no `/9j/` (JPEG in base64), no bytes; image parts appear as an empty `[image]` |
+| MLflow could receive images or signed URLs by mistake | `text_only()` guard in [eval/eval.py](../eval/eval.py); the training script logs only numbers, parameters and `validation_ranks.json` |
 
-Verification: [eval/privacy_check.py](eval/privacy_check.py) scans the MLflow artifacts bucket (image file names, magic bytes of JPEG/PNG/GIF, markers) and the three CloudWatch log groups `/aws/lambda/clip-lambda-function`, `/aws/lambda/clip-indexer`, `/aws/bedrock/model-invocations` for `X-Amz-Signature`, `X-Amz-Security-Token` and `/9j/`, and exits with code 1 on any hit. Last run: PASS, 0 images in the artifacts bucket. The check initially failed on the old DEBUG logs (the 477 events), which is why the log group was recreated.
+Verification: [eval/privacy_check.py](../eval/privacy_check.py) scans the MLflow artifacts bucket (image file names, magic bytes of JPEG/PNG/GIF, markers) and the three CloudWatch log groups `/aws/lambda/clip-lambda-function`, `/aws/lambda/clip-indexer`, `/aws/bedrock/model-invocations` for `X-Amz-Signature`, `X-Amz-Security-Token` and `/9j/`, and exits with code 1 on any hit. Last run: PASS, 0 images in the artifacts bucket. The check initially failed on the old DEBUG logs (the 477 events), which is why the log group was recreated.
 
 Caveat: "stripping raw images" is enforced by configuration and by this scan, not by a code path that can reject images. The EXIF-stripping of images sent to Bedrock is a side effect of the JPEG re-encoding in `fallback._jpeg` (Pillow's `save` does not copy EXIF unless asked); this was not verified separately.
 
 ### 4.5 Deployment of the Week 3 code changes
 
-Redeployed with [deploy.ps1](deploy.ps1) on 18 December (image tag `20261218-163914`): both functions, timeout 60 s, `CONFIDENCE_MIN` 0.27, `LOG_LEVEL` INFO. Smoke results: "castle" gives 5 results from the index (26 s cold start), "a plate of pasta" gives 1 result from Bedrock, "Bayon" gives 5 from the index. The cold-start initialization can exceed 10 s (`INIT_REPORT ... Status: timeout`) and is retried inside the invocation, which is why the first request after a pause is slow.
+Redeployed with [deploy-lambda.ps1](../infra/deploy-lambda.ps1) on 18 December (image tag `20261218-163914`): both functions, timeout 60 s, `CONFIDENCE_MIN` 0.27, `LOG_LEVEL` INFO. Smoke results: "castle" gives 5 results from the index (26 s cold start), "a plate of pasta" gives 1 result from Bedrock, "Bayon" gives 5 from the index. The cold-start initialization can exceed 10 s (`INIT_REPORT ... Status: timeout`) and is retried inside the invocation, which is why the first request after a pause is slow.
 
 ### 4.6 Not done / open items
 
@@ -546,7 +546,7 @@ Not checked: prices of SQS, Secrets Manager and data transfer; free tiers; the r
 
 Heavy work here is CLIP on CPU. On Lambda it showed a cold start of 10-30 s, 1.2 GB of 1.5 GB memory for a batch of 32 photos, and a 15-minute limit for mass indexing. Fargate has no GPU, but ViT-B/32 on CPU is enough. Five ways to use Fargate were compared (indexer only, search always on, search on demand, and so on). The December bill (section 4.8) decided the question: anything billed by the hour must exist only while it is used. The chosen variant:
 
-- **Indexer on Fargate (permanent but at zero cost when idle).** A worker reads the existing SQS queue and runs the same `indexer.sqs_handler` as the Lambda. The service has 0 tasks; a CloudWatch alarm on the queue starts one, another alarm stops it after 10 minutes of an empty queue.
+- **Indexer on Fargate (permanent but at zero cost when idle).** A worker reads the existing SQS queue and runs the same `indexing.indexer.sqs_handler` as the Lambda. The service has 0 tasks; a CloudWatch alarm on the queue starts one, another alarm stops it after 10 minutes of an empty queue.
 - **Search on Fargate only as a demo.** An ALB and one search task are created on request and deleted after 30 minutes without requests. Production search stays on Lambda unchanged.
 - **No NAT gateway.** Tasks run in the public subnets of the default VPC with a public IP (a NAT would cost about 33 USD a month).
 
@@ -562,7 +562,7 @@ Heavy work here is CLIP on CPU. On Lambda it showed a cold start of 10-30 s, 1.2
 - **Reaper.** Deletes the stack when it is older than 30 minutes and the ALB `RequestCount` over the last 30 minutes is 0, or when it is older than 8 hours in any case, or when it is in a failed state.
 - **ALB protection.** The listener answers 403 by default and forwards only requests with the header `X-Demo-Token`, so opening the ALB address directly is useless.
 - **Two stacks, not one.** The demo stack has no IAM resources, so the gateway can create and delete it through a service role limited to ELB and one ECS service, without `CAPABILITY_IAM`. The roles live in the permanent base stack.
-- **Worker behaviour.** [worker.py](worker.py) long-polls the queue, builds a Lambda-style event, and calls the unchanged `indexer.sqs_handler`. It deletes only handled messages; if a batch fails it retries message by message, so one bad message does not hold back the others, and a failed message stays in the queue and goes to the DLQ after 3 receives, exactly as with Lambda. SIGTERM finishes the batch in hand. [server.py](server.py) is a small standard-library HTTP server around `app.lambda_handler` for the demo task.
+- **Worker behaviour.** [worker.py](../indexing/worker.py) long-polls the queue, builds a Lambda-style event, and calls the unchanged `indexing.indexer.sqs_handler`. It deletes only handled messages; if a batch fails it retries message by message, so one bad message does not hold back the others, and a failed message stays in the queue and goes to the DLQ after 3 receives, exactly as with Lambda. SIGTERM finishes the batch in hand. [server.py](../demo/server.py) is a small standard-library HTTP server around `search.app.lambda_handler` for the demo task.
 
 ### 5.3 Spending limits set before the first paid step
 
@@ -615,24 +615,26 @@ ECS against Lambda for inference (CPU on Fargate, limits of Lambda), Fargate net
 
 ## 6. Repository map
 
+The code is grouped by role: `common/` (configuration, CLIP, vector index, images), `search/` (search Lambda), `indexing/` (indexer, place finding, ECS worker), `demo/` (ECS demo server and gateway). Documents are in `docs/`, scripts and templates in `infra/`; the two Dockerfiles stay in the root. Run the tests from `clip-lambda/`: `python -I -m unittest discover -s tests`.
+
 | Path | Purpose |
 |---|---|
-| [app.py](app.py), [fallback.py](fallback.py), [places.py](places.py), [index.html](index.html) | Search Lambda, Bedrock second opinion, place in the query (Location Service), web page |
-| [geotag.py](geotag.py), [geo/](geo/) | Finding a photo's place (EXIF GPS, dataset table, landmark name) while indexing; `enrich_index.py` builds the dataset table from Wikidata and updates photos already indexed; `wikidata.json` is its cache |
+| [app.py](../search/app.py), [fallback.py](../search/fallback.py), [places.py](../search/places.py), [index.html](../search/index.html) | Search Lambda, Bedrock second opinion, place in the query (Location Service), web page |
+| [geotag.py](../indexing/geotag.py), [geo/](../geo/) | Finding a photo's place (EXIF GPS, dataset table, landmark name) while indexing; `enrich_index.py` builds the dataset table from Wikidata and updates photos already indexed; `wikidata.json` is its cache |
 | [TestCases.md](TestCases.md) | Test case catalogue for indexing and places, with the status of each case |
-| [indexer.py](indexer.py), [vector_store.py](vector_store.py), [image_store.py](image_store.py), [clip_encoder.py](clip_encoder.py), [config.py](config.py) | Indexing and shared modules |
-| [Dockerfile](Dockerfile), [collect_model.py](collect_model.py), [requirements.txt](requirements.txt), [deploy.ps1](deploy.ps1) | Image build and deployment |
-| [queue-attributes.json](queue-attributes.json), [queue-redrive.json](queue-redrive.json), [aws-iam/](aws-iam/), [events/](events/) | SQS settings, IAM and S3 notification JSON, local test events (the last two folders are git-ignored) |
-| [worker.py](worker.py), [server.py](server.py), [gateway.py](gateway.py), [Dockerfile.ecs](Dockerfile.ecs) | Week 4: ECS queue worker, demo search server, gateway Lambda (waker and reaper), image for both ECS tasks |
-| [infra/](infra/) | CloudFormation stacks and infrastructure scripts; [infra/smoke/](infra/smoke/) holds the smoke training job; Week 4: [ecs-base.yaml](infra/ecs-base.yaml), [ecs-demo.yaml](infra/ecs-demo.yaml), [ecs-gateway.yaml](infra/ecs-gateway.yaml), [deploy-ecs.ps1](infra/deploy-ecs.ps1) (the demo token file `infra/.demo-token` is git-ignored) |
-| [eval/](eval/) | Query set, labelling page, evaluation, privacy check |
-| [train/](train/) | Fine-tuning script, launcher, data preparation |
-| [tests/ml_flow_tests.py](tests/ml_flow_tests.py) | The first MLflow connectivity test (one parameter, one metric) |
-| [tests/](tests/) | Unit tests (`unittest`, no AWS, network blocked): `python -I -m unittest discover -s tests -v`; 116 tests, 2 marked as known defects (the search policy is covered by `test_search.py`); [eval/place_eval.py](eval/place_eval.py) checks place queries on the live URL |
+| [indexer.py](../indexing/indexer.py), [vector_store.py](../common/vector_store.py), [image_store.py](../common/image_store.py), [clip_encoder.py](../common/clip_encoder.py), [config.py](../common/config.py) | Indexing and shared modules |
+| [Dockerfile](../Dockerfile), [collect_model.py](../infra/build/collect_model.py), [requirements.txt](../requirements.txt), [deploy-lambda.ps1](../infra/deploy-lambda.ps1) | Image build and deployment |
+| [queue-attributes.json](../infra/sqs/queue-attributes.json), [queue-redrive.json](../infra/sqs/queue-redrive.json), [aws-iam/](../aws-iam/), [events/](../events/) | SQS settings, IAM and S3 notification JSON, local test events (the last two folders are git-ignored) |
+| [worker.py](../indexing/worker.py), [server.py](../demo/server.py), [gateway.py](../demo/gateway.py), [Dockerfile.ecs](../Dockerfile.ecs) | Week 4: ECS queue worker, demo search server, gateway Lambda (waker and reaper), image for both ECS tasks |
+| [infra/](../infra/) | CloudFormation stacks and infrastructure scripts; [infra/smoke/](../infra/smoke/) holds the smoke training job; Week 4: [ecs-base.yaml](../infra/ecs-base.yaml), [ecs-demo.yaml](../infra/ecs-demo.yaml), [ecs-gateway.yaml](../infra/ecs-gateway.yaml), [deploy-ecs.ps1](../infra/deploy-ecs.ps1) (the demo token file `infra/.demo-token` is git-ignored) |
+| [eval/](../eval/) | Query set, labelling page, evaluation, privacy check |
+| [train/](../train/) | Fine-tuning script, launcher, data preparation |
+| [tests/ml_flow_tests.py](../tests/ml_flow_tests.py) | The first MLflow connectivity test (one parameter, one metric) |
+| [tests/](../tests/) | Unit tests (`unittest`, no AWS, network blocked): `python -I -m unittest discover -s tests -v`; 116 tests, 2 marked as known defects (the search policy is covered by `test_search.py`); [eval/place_eval.py](../eval/place_eval.py) checks place queries on the live URL |
 
 ## 7. Lessons that cost the most time
 
-1. **Deploy by digest and verify.** Lambda pinned an old image three times; `deploy.ps1` now checks that the running digest equals the pushed one.
+1. **Deploy by digest and verify.** Lambda pinned an old image three times; `deploy-lambda.ps1` now checks that the running digest equals the pushed one.
 2. **Unsaved or stale files** looked like logic bugs. Check the file on disk and the file inside the image before debugging code.
 3. **Measure before choosing a threshold.** Two different conclusions about `CONFIDENCE_MIN` came from the same system: probes on out-of-domain queries said "useless", a labelled in-domain set said "0.27 works".
 4. **A flaky network between the host and AWS** (here the corporate network) looks like a service error. Check the network path first; the retries added meanwhile (AWS CLI, boto3, `podman push`) remain useful after the network is fixed.

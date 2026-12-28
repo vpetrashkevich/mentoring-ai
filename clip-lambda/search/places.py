@@ -17,8 +17,8 @@ from typing import Iterator
 import boto3
 from botocore.config import Config
 
-import config
-import fallback
+from common import config
+from search import fallback
 
 logger = logging.getLogger(__name__)
 

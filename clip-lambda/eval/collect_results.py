@@ -15,10 +15,10 @@ import json
 import time
 from pathlib import Path
 
-import clip_encoder
-import config
-import fallback
-import vector_store
+from common import clip_encoder
+from common import config
+from search import fallback
+from common import vector_store
 
 POOL = 10   # same pool size as the labeling page
 

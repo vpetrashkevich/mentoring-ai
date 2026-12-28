@@ -13,11 +13,11 @@ from typing import Any
 import boto3
 from botocore.config import Config
 
-import clip_encoder
-import config
-import fallback
-import places
-import vector_store
+from common import clip_encoder
+from common import config
+from search import fallback
+from search import places
+from common import vector_store
 
 logger = logging.getLogger()
 logger.setLevel(config.LOG_LEVEL)

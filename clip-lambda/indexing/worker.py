@@ -10,7 +10,7 @@ import signal
 
 import boto3
 
-import config
+from common import config
 
 logger = logging.getLogger("worker")
 _stop = False
@@ -64,7 +64,7 @@ def main() -> None:
     logging.basicConfig(level=config.LOG_LEVEL, format="%(levelname)s %(name)s %(message)s")
     logging.getLogger("botocore").setLevel(logging.WARNING)    # at DEBUG it would print signed requests
     logging.getLogger("urllib3").setLevel(logging.WARNING)
-    import indexer                     # loads the model: slow, once
+    from indexing import indexer                     # loads the model: slow, once
     signal.signal(signal.SIGTERM, _on_sigterm)
     sqs = boto3.client("sqs")
     while not _stop:

@@ -7,8 +7,8 @@ import re
 import boto3
 from botocore.config import Config
 
-import config
-import image_store
+from common import config
+from common import image_store
 
 _client = boto3.client("bedrock-runtime", region_name=config.BEDROCK_REGION,
                        config=Config(read_timeout=60, retries={"mode": "standard", "max_attempts": 3}))

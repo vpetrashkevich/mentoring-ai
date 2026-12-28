@@ -1,6 +1,6 @@
 # Тест-кейсы: индексация и определение места
 
-Запуск автоматических unit-тестов (без AWS и без сети, сокеты заблокированы в [tests/support.py](tests/support.py)):
+Запуск автоматических unit-тестов (без AWS и без сети, сокеты заблокированы в [tests/support.py](../tests/support.py)):
 
 ```powershell
 python -I -m unittest discover -s tests -v
@@ -13,9 +13,9 @@ python -I -m unittest discover -s tests -v
 
 | ID | Что проверяем | Уровень | Где |
 |---|---|---|---|
-| IX-1 | Форма записи: key, 512 чисел, `folder`, `model`, `indexed_at`, место | U | [test_indexer.py](tests/test_indexer.py) `Records` |
+| IX-1 | Форма записи: key, 512 чисел, `folder`, `model`, `indexed_at`, место | U | [test_indexer.py](../tests/test_indexer.py) `Records` |
 | IX-3 | Не-картинки, «папки» (`5/`), `s3:TestEvent` игнорируются | U | `SqsHandler` |
-| IX-4 | Битый JPEG, 0 байт, текст под видом `.jpg` пропускаются, остальные грузятся; NoSuchKey пропускается; другие ошибки S3 пробрасываются; битый EXIF не лишает фото индексации | U | `LoadImages`, [test_geotag.py](tests/test_geotag.py) |
+| IX-4 | Битый JPEG, 0 байт, текст под видом `.jpg` пропускаются, остальные грузятся; NoSuchKey пропускается; другие ошибки S3 пробрасываются; битый EXIF не лишает фото индексации | U | `LoadImages`, [test_geotag.py](../tests/test_geotag.py) |
 | IX-5 | Слишком большая картинка (Pillow `DecompressionBombError`, больше двух лимитов `MAX_IMAGE_PIXELS`) пропускается с записью в лог, остальные картинки пачки грузятся; от одного до двух лимитов Pillow лишь предупреждает (`DecompressionBombWarning`), здесь предупреждение тоже превращено в пропуск, чтобы полный кадр не исчерпал память Lambda | U | `LoadImages` |
 | IX-7 | Ключи с пробелом, `+`, `%`, кириллицей декодируются | U | `SqsHandler` |
 | IX-9 | Удаление объекта удаляет вектор; ключа нет в индексе — не ошибка | U | `SqsHandler` |
@@ -36,11 +36,11 @@ python -I -m unittest discover -s tests -v
 | L-5 | Если датасет знает фото, `landmark` не используется | U | `LocatePhoto` |
 | L-6 | Таблица или Location Service недоступны — индексация не падает. Сбой таблицы не мешает искать по `landmark` из метаданных (проваливание к следующему источнику); сбой геокодера по GPS не отдаёт фото более слабым источникам (GPS самый доверенный) | U | `LocatePhoto` |
 | L-7 | Фильтр совпадения названия («Brenner railway» → «Autoskola Renner» отбрасывается), не-POI отбрасывается | U | `ByName` |
-| L-9 | Целостность таблицы: все фото из `captions.jsonl` есть, ссылки на landmark целы, координаты в диапазоне, ≥ 90 % с местом, 10 известных мест в пределах 1° | U | [test_dataset_table.py](tests/test_dataset_table.py) |
+| L-9 | Целостность таблицы: все фото из `captions.jsonl` есть, ссылки на landmark целы, координаты в диапазоне, ≥ 90 % с местом, 10 известных мест в пределах 1° | U | [test_dataset_table.py](../tests/test_dataset_table.py) |
 | L-10 | Ручная проверка 30 случайных мест на правдоподобие | M | отчёт, раздел 1.7 |
 | L-11 | Фото без нового места сохраняет прежнее; новое место заменяет старое | U | `Records`, `IndexPrefix` |
 | — | Приватность: JPEG для Bedrock не содержит EXIF/GPS | U | `Privacy` |
-| — | Разбор «what in/near/around where» и отбор мест в запросе поиска | U | [test_places.py](tests/test_places.py) |
+| — | Разбор «what in/near/around where» и отбор мест в запросе поиска | U | [test_places.py](../tests/test_places.py) |
 
 ## Что остаётся на EC2 (не автоматизировано)
 

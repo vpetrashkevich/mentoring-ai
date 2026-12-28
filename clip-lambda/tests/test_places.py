@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 
 import support  # noqa: F401  (must come first: environment, network block)
-import places
+from search import places
 
 
 def item(kind, title, country, region="", locality="", score=1.0, view=(0.0, 0.0, 1.0, 1.0)):

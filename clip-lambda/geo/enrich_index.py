@@ -40,8 +40,8 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import boto3  # noqa: E402
 import build_queries as gld  # noqa: E402  (list_keys, rows, landmark_name)
-import geotag  # noqa: E402  (these need the environment loaded above)
-import vector_store  # noqa: E402
+from indexing import geotag  # noqa: E402  (these need the environment loaded above)
+from common import vector_store  # noqa: E402
 
 TABLE = ROOT / "geo" / "dataset_places.json"
 WIKIDATA_CACHE = ROOT / "geo" / "wikidata.json"

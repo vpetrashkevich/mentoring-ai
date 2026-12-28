@@ -15,11 +15,11 @@ from itertools import batched
 from typing import Any, Callable
 from urllib.parse import unquote_plus
 
-import clip_encoder
-import config
-import geotag
-import image_store
-import vector_store
+from common import clip_encoder
+from common import config
+from indexing import geotag
+from common import image_store
+from common import vector_store
 
 logger = logging.getLogger()
 logger.setLevel(config.LOG_LEVEL)

@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   Permanent part of the ECS demo (stack clip-ecs-base). Nothing here costs money while no task runs
   (ECR storage, alarms and log storage only). The expensive part (ALB + search task) is the stack
-  clip-ecs-demo, created on request and deleted after 30 minutes of idle (see gateway.py).
+  clip-ecs-demo, created on request and deleted after 30 minutes of idle (see demo/gateway.py).
 
 Parameters:
   ImageTag:        {Type: String, Description: "Tag of the image in the clip-ecs repository"}
@@ -99,7 +99,7 @@ Resources:
       ContainerDefinitions:
         - Name: worker
           Image: !Sub "${Repo.RepositoryUri}:${ImageTag}"
-          Command: [python, worker.py]
+          Command: [python, -m, indexing.worker]
           Essential: true
           Environment:
             - {Name: AWS_REGION, Value: !Ref "AWS::Region"}
@@ -128,7 +128,7 @@ Resources:
       ContainerDefinitions:
         - Name: search
           Image: !Sub "${Repo.RepositoryUri}:${ImageTag}"
-          Command: [python, server.py]
+          Command: [python, -m, demo.server]
           Essential: true
           PortMappings: [{ContainerPort: 8080}]
           Environment:
@@ -218,7 +218,7 @@ Resources:
       TreatMissingData: breaching
       AlarmActions: [!Ref ScaleDown]
 
-  CfnRole:                 # used by gateway.py to create/delete the demo stack: no IAM resources in that stack
+  CfnRole:                 # used by demo/gateway.py to create/delete the demo stack: no IAM resources in that stack
     Type: AWS::IAM::Role
     Properties:
       RoleName: clip-ecs-cfn-role

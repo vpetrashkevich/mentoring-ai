@@ -16,7 +16,7 @@ from transformers import (
     CLIPVisionModelWithProjection,
 )
 
-from config import MODEL_PATH
+from common.config import MODEL_PATH
 
 
 @lru_cache(maxsize=1)

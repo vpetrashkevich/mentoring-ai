@@ -19,7 +19,7 @@ RUN pip install --extra-index-url ${TORCH_INDEX_URL} -r ${LAMBDA_TASK_ROOT}/requ
 # The model is baked into the image as a plain folder, MODEL_PATH (no HF Hub cache).
 # The download cache in /tmp is removed in the same layer, so the weights are not stored twice.
 # chmod: AWS Lambda does not run the code as root, so the files must be readable by everyone.
-COPY collect_model.py /tmp/collect_model.py
+COPY infra/build/collect_model.py /tmp/collect_model.py
 RUN HF_HOME=/tmp/hf python /tmp/collect_model.py && \
     rm -rf /tmp/hf /tmp/collect_model.py && \
     chmod -R a+rX ${MODEL_PATH} && \
@@ -29,7 +29,9 @@ RUN HF_HOME=/tmp/hf python /tmp/collect_model.py && \
 ENV HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1
 
-COPY app.py config.py clip_encoder.py image_store.py indexer.py vector_store.py index.html fallback.py places.py geotag.py ${LAMBDA_TASK_ROOT}/
+COPY common/ ${LAMBDA_TASK_ROOT}/common/
+COPY search/ ${LAMBDA_TASK_ROOT}/search/
+COPY indexing/ ${LAMBDA_TASK_ROOT}/indexing/
 
-CMD ["app.lambda_handler"]
+CMD ["search.app.lambda_handler"]
 

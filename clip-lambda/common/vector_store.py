@@ -3,7 +3,7 @@
 import boto3
 from botocore.config import Config
 
-import config
+from common import config
 
 
 _client = boto3.client(

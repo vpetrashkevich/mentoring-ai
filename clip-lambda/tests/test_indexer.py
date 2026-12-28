@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 import support
-import image_store
+from common import image_store
 from botocore.exceptions import ClientError
 from PIL import Image
 

@@ -26,7 +26,7 @@ import boto3
 from botocore.config import Config
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import config  # noqa: E402  (only for IMAGE_EXTENSIONS)
+from common import config  # noqa: E402  (only for IMAGE_EXTENSIONS)
 
 TYPE_QUERIES, NATURAL_QUERIES, NAME_QUERIES = 25, 5, 15   # NATURAL_QUERIES are part of TYPE_QUERIES
 GENERIC_TYPES = {"building"}                              # too vague and overlaps with every building type

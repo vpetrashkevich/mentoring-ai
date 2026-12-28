@@ -5,9 +5,9 @@ import unittest
 from unittest import mock
 
 import support
-import fallback
-import geotag
-import image_store
+from search import fallback
+from indexing import geotag
+from common import image_store
 from PIL import Image
 
 TABLE = {"photos": {"0010089264bb0573": "7", "00100b5252453ed9": "8"},

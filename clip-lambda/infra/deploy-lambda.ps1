@@ -2,18 +2,20 @@
 Build the image, push it to ECR and point both Lambda functions at it.
 
 Usage (from any folder):
-    powershell -ExecutionPolicy Bypass -File .\deploy.ps1
+    powershell -ExecutionPolicy Bypass -File .\infra\deploy-lambda.ps1
 #>
 [CmdletBinding()]
 param(
     [string]$Region = "eu-north-1",
     [string]$Repository = "clip-lambda",
     [string[]]$Functions = @("clip-indexer", "clip-lambda-function"),
-    [string]$UrlFunction = "clip-lambda-function"   # the function that serves the web page
+    [string]$UrlFunction = "clip-lambda-function",   # the function that serves the web page
+    # Functions whose handler differs from the image CMD (search.app.lambda_handler)
+    [hashtable]$Handlers = @{ "clip-indexer" = "indexing.indexer.sqs_handler" }
 )
 
 $ErrorActionPreference = "Stop"
-Set-Location $PSScriptRoot
+Set-Location (Split-Path $PSScriptRoot -Parent)   # the build context is clip-lambda/, where the Dockerfile is
 $env:AWS_MAX_ATTEMPTS = "10"   # this network drops connections now and then
 $env:AWS_RETRY_MODE = "standard"
 
@@ -66,6 +68,10 @@ foreach ($fn in $Functions) {
     Step "Updating $fn"
     Run { aws lambda update-function-code --function-name $fn --region $Region --image-uri $uri --query LastUpdateStatus --output text }
     Run { aws lambda wait function-updated --function-name $fn --region $Region }
+    if ($Handlers.ContainsKey($fn)) {   # --image-config changes only the command, not the environment variables
+        Run { aws lambda update-function-configuration --function-name $fn --region $Region --image-config "Command=$($Handlers[$fn])" --query LastUpdateStatus --output text }
+        Run { aws lambda wait function-updated --function-name $fn --region $Region }
+    }
     $running = aws lambda get-function --function-name $fn --region $Region --query Code.ResolvedImageUri --output text
     if ($running -notlike "*$digest") { throw "$fn runs a different image: $running" }
 }

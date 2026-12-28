@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   Expensive, temporary part of the ECS demo (stack clip-ecs-demo): ALB + one search task.
-  Created by gateway.py on request, deleted after 30 minutes without requests or after 8 hours.
+  Created by demo/gateway.py on request, deleted after 30 minutes without requests or after 8 hours.
   No IAM resources here, so it needs no CAPABILITY_IAM (the roles live in clip-ecs-base).
 
 Parameters:

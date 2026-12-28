@@ -5,7 +5,7 @@ from unittest import mock
 import support  # noqa: F401  (blocks the network, sets dummy AWS settings)
 from botocore.exceptions import ClientError
 
-import gateway
+from demo import gateway
 
 NOW = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
 gateway.TOKEN = "secret"

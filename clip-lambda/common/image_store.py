@@ -5,7 +5,7 @@ import io
 import warnings
 from typing import Iterator
 
-from config import IMAGE_EXTENSIONS
+from common.config import IMAGE_EXTENSIONS
 
 import boto3
 from botocore.config import Config

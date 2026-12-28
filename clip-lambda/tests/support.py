@@ -50,22 +50,22 @@ def s3_object(data: bytes, metadata: dict | None = None) -> dict:
 
 def _fake_clip_encoder():
     """A stand-in for clip_encoder: the real one loads the CLIP model at import."""
-    fake = types.ModuleType("clip_encoder")
+    fake = types.ModuleType("common.clip_encoder")
     fake.warm_up_images = fake.warm_up_text = lambda: None
     fake.embed_images = lambda images: [[0.0] * 512 for _ in images]
     fake.embed_text = lambda text: [0.0] * 512
-    sys.modules.setdefault("clip_encoder", fake)
+    sys.modules.setdefault("common.clip_encoder", fake)
 
 
 def import_indexer():
     _fake_clip_encoder()
-    import indexer
+    from indexing import indexer
     return indexer
 
 
 def import_app():
     _fake_clip_encoder()
-    import app
+    from search import app
     return app
 
 
