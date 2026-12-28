@@ -51,11 +51,23 @@ def index_keys(keys: list[str]) -> tuple[int, int]:
         invalid += len(key_batch) - len(loaded_keys)
     return indexed, invalid
 
+def message_records(message: dict) -> list:
+    """S3 records of one SQS message. A body that is not an S3 notification cannot succeed on retry:
+    it is skipped (and logged by id), so it does not fail the whole batch."""
+    try:
+        records = json.loads(message["body"]).get("Records", [])   # s3:TestEvent has no Records field
+    except (ValueError, AttributeError):                          # not JSON, or JSON that is not an object
+        records = None
+    if not isinstance(records, list):
+        logger.warning("Skipping message %s: body is not an S3 notification", message.get("messageId"))
+        return []
+    return records
+
+
 def sqs_handler(event: dict, context: Any) -> dict:
     created, removed = {}, {}          # dicts instead of sets: they keep the order
     for message in event["Records"]:
-        body = json.loads(message["body"])
-        for record in body.get("Records", []):        # s3:TestEvent has no Records field
+        for record in message_records(message):
             key = unquote_plus(record["s3"]["object"]["key"])
             if not key.lower().endswith(image_store.IMAGE_EXTENSIONS):
                 continue                               # placeholder "folder" objects like "5/" and non-images
