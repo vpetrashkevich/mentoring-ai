@@ -10,10 +10,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-import boto3
-from botocore.config import Config
-
-from common import clip_encoder
+from common import aws, clip_encoder
 from common import config
 from search import fallback
 from search import places
@@ -30,7 +27,7 @@ config.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX")
 clip_encoder.warm_up_text()
 
 PAGE = (Path(__file__).parent / "index.html").read_text(encoding="utf-8")
-_s3 = boto3.client("s3", config=Config(signature_version="s3v4"))
+_s3 = aws.client("s3", signature_version="s3v4")
 
 
 def lambda_handler(event: dict, context: Any) -> dict:

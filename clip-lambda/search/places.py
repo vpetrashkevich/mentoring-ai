@@ -14,16 +14,12 @@ import re
 from functools import lru_cache
 from typing import Iterator
 
-import boto3
-from botocore.config import Config
-
-from common import config
+from common import aws, config
 from search import fallback
 
 logger = logging.getLogger(__name__)
 
-_client = boto3.client("geo-places", region_name=config.PLACES_REGION,
-                       config=Config(read_timeout=5, retries={"mode": "standard", "max_attempts": 3}))
+_client = aws.client("geo-places", config.PLACES_REGION, read_timeout=5, max_attempts=3)
 _PHRASE = re.compile(r"^(?P<what>.+?)\s+(?:in|near|around|at)\s+(?P<where>\S.*)$", re.I)
 _ANY_CASE = {"Country", "Region"}             # "japan" and "bavaria" are safe to accept in lowercase
 _IF_CAPITALIZED = {"Locality", "SubRegion"}   # "winter" is also a town in Wisconsin: trust only "Winter"

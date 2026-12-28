@@ -14,16 +14,12 @@ import unicodedata
 from functools import lru_cache
 from pathlib import PurePosixPath
 
-import boto3
-from botocore.config import Config
-
-from common import config
+from common import aws, config
 
 logger = logging.getLogger(__name__)
 
-_places = boto3.client("geo-places", region_name=config.PLACES_REGION,
-                       config=Config(read_timeout=5, retries={"mode": "standard", "max_attempts": 5}))
-_s3 = boto3.client("s3")
+_places = aws.client("geo-places", config.PLACES_REGION, read_timeout=5, max_attempts=5)
+_s3 = aws.client("s3")
 WORLD = [-180, -85, 180, 85]
 
 

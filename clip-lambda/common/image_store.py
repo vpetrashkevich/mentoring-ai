@@ -5,16 +5,15 @@ import io
 import warnings
 from typing import Iterator
 
+from common import aws
 from common.config import IMAGE_EXTENSIONS
 
-import boto3
-from botocore.config import Config
 from botocore.exceptions import ClientError
 from PIL import Image, UnidentifiedImageError
 
 
 
-_s3 = boto3.client("s3", config=Config(retries={"mode": "standard", "max_attempts": 10}))
+_s3 = aws.client("s3", max_attempts=10)
 
 logger = logging.getLogger(__name__)
 

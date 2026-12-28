@@ -26,7 +26,6 @@ BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "16"))
 CONFIDENCE_MIN = float(os.environ.get("CONFIDENCE_MIN", "0.27"))
 FALLBACK_MODEL_ID = os.environ.get("FALLBACK_MODEL_ID", "")   # empty = fallback off (base amazon.nova-lite-v1:0)
 FALLBACK_CANDIDATES = int(os.environ.get("FALLBACK_CANDIDATES", "10"))   # photos taken from the index per search; Bedrock sees all of them
-BEDROCK_REGION = os.environ.get("BEDROCK_REGION") or os.environ.get("AWS_REGION")
 PLACES_REGION = os.environ.get("PLACES_REGION") or os.environ.get("AWS_REGION")   # Amazon Location Service (geo-places)
 DATASET_PLACES = os.environ.get("DATASET_PLACES", "")   # s3://bucket/key of the table built by geo/enrich_index.py; empty = not used
 

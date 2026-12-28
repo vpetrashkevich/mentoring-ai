@@ -8,9 +8,7 @@ SIGTERM (ECS stop) finishes the batch in hand and exits.
 import logging
 import signal
 
-import boto3
-
-from common import config
+from common import aws, config
 
 logger = logging.getLogger("worker")
 _stop = False
@@ -66,7 +64,7 @@ def main() -> None:
     logging.getLogger("urllib3").setLevel(logging.WARNING)
     from indexing import indexer                     # loads the model: slow, once
     signal.signal(signal.SIGTERM, _on_sigterm)
-    sqs = boto3.client("sqs")
+    sqs = aws.client("sqs")
     while not _stop:
         run_once(sqs, config.QUEUE_URL, indexer.sqs_handler)
 
