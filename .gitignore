@@ -2,7 +2,6 @@
 .venv
 .env
 clip-lambda/events
-clip-lambda/.env
 clip-lambda/trust-policy.json
 clip-lambda/aws-iam
 clip-lambda/test-event.json

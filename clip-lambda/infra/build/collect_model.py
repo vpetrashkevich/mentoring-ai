@@ -2,7 +2,7 @@
 
 Used at image build time:
     MODEL_ID   - model id on the Hub (for example, openai/clip-vit-base-patch32)
-    MODEL_PATH - where to save it (at runtime app.py loads the model from here)
+    MODEL_PATH - where to save it (at runtime common/clip_encoder.py loads the model from here)
 """
 
 import os

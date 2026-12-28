@@ -6,7 +6,7 @@ the missed ones. The order is shuffled so the rank of the index does not influen
 the result; the progress is kept in the browser, so you can close the tab and come back.
 
 The page contains signed S3 links valid for 6 hours and must not be committed (it is in .gitignore).
-Run it inside the project image (it needs the CLIP model, S3 Vectors and S3), see eval/README-free usage below:
+Run it inside the project image (it needs the CLIP model, S3 Vectors and S3):
 
   podman run --rm --env-file .env --env-file <aws creds env file> -e AWS_REGION=eu-north-1 -e PYTHONPATH=/var/task \
       -v <project>/eval:/work --entrypoint python3 localhost/clip-lambda:latest /work/make_labeling_page.py

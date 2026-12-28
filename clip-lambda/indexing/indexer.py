@@ -1,7 +1,7 @@
 """Index images from S3 into S3 Vectors.
 
-Run locally:  podman run ... --entrypoint python3 clip-lambda:latest indexer.py 5/ [--force]
-Run in Lambda:  CMD = indexer.lambda_handler, event {"prefix": "5/", "force": false}
+Run locally:  podman run ... --entrypoint python3 clip-lambda:latest -m indexing.indexer 5/ [--force]
+Run in Lambda:  CMD = indexing.indexer.lambda_handler, event {"prefix": "5/", "force": false}
 
 Running it again is safe: images that are already indexed are skipped,
 so an interrupted indexing run simply continues on the next run.
