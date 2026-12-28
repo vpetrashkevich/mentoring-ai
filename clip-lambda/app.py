@@ -74,29 +74,34 @@ def search(query: str) -> tuple[list[dict], str, bool, str, bool]:
     whether that area is only approximate)."""
     use_fallback = bool(config.FALLBACK_MODEL_ID)
     top_k = max(config.TOP_K, config.FALLBACK_CANDIDATES) if use_fallback else config.TOP_K
-    results, area, approximate, bare = [], "", False, False
+    results, area, approximate, bare, located = [], "", False, False, False
+    subject = query   # what the photos are compared with: by the threshold and by Bedrock
     place = places.locate(query)
-    if place:   # "castle in Japan": look for "castle" among the photos located in Japan, trying the exact areas first
+    if place:   # "castle in Japan": where first. Look for "castle" among the photos located in Japan, exact areas first
         what, candidate_areas, bare = place
         vector = clip_encoder.embed_text(what)
         for candidate in candidate_areas:
+            located = True
             results = vector_store.query(vector, top_k, candidate["filter"])
             if results:
-                area, approximate = candidate["title"], candidate["approximate"]
+                area, approximate, subject = candidate["title"], candidate["approximate"], what
                 break
-    if not results:   # no place in the query, or no located photo there: search everything
+        if located and not results:   # a real place with no photo in the index: nothing to show, not a search everywhere
+            return [], "index", False, "", False
+    if not located:   # no place in the query (or it is not one the geocoder knows): rank everything by the whole query
+        bare = False
         results = vector_store.query(clip_encoder.embed_text(query), top_k)
 
     # Every photo of the sample (already inside the area, if there is one) must reach the similarity threshold itself.
     sample = results
-    # A query that is only a place name ("Vietnam") matches by location: every photo inside the area is a match.
-    matches = sample if bare and area else [r for r in sample if r["similarity"] >= config.CONFIDENCE_MIN]
+    # A query that is only a place name ("Vietnam") has no "what": every photo inside the area is a match.
+    matches = sample if bare else [r for r in sample if r["similarity"] >= config.CONFIDENCE_MIN]
     confident = bool(matches)
     results, source = (matches if use_fallback else sample), "index"
     if not confident and use_fallback and sample:   # nothing matched at all: Bedrock looks at the whole sample
         try:
             by_key = {r["image"]: r for r in sample}
-            results = [by_key[key] for key in fallback.verify(query, sample)]
+            results = [by_key[key] for key in fallback.verify(subject, sample)]
             source = "bedrock"
         except Exception:
             logger.exception("Bedrock fallback failed, returning the index results")

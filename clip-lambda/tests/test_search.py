@@ -68,14 +68,20 @@ class Search(unittest.TestCase):
         self.assertEqual(self.query.call_args.args[2], AREA["filter"])
         self.assertEqual((area, approximate, len(results)), ("Japan", False, 3))
 
-    def test_area_without_photos_goes_to_the_next_area_then_to_a_plain_search(self):
+    def test_area_without_photos_goes_to_the_next_area_then_to_an_empty_answer(self):
         second = {**AREA, "title": "Honshu", "approximate": True}
         self.locate.return_value = ("a castle", iter([AREA, second]), False)
-        self.query.side_effect = [[], [], self.sample]
-        results, _, _, area, _ = app.search("a castle in Japan")
-        self.assertEqual(area, "")
-        self.assertEqual(self.query.call_count, 3)
-        self.assertEqual(len(results), 3)
+        self.query.side_effect = [[], []]
+        results, source, confident, area, _ = app.search("a castle in Antarctica")
+        self.assertEqual((results, source, confident, area), ([], "index", False, ""))
+        self.assertEqual(self.query.call_count, 2)   # no search everywhere
+        self.verify.assert_not_called()
+
+    def test_bedrock_judges_the_what_without_the_place(self):
+        self.locate.return_value = ("a castle", iter([AREA]), False)
+        self.query.return_value = [photo("a.jpg", 0.24)]
+        app.search("a castle in Japan")
+        self.assertEqual(self.verify.call_args.args[0], "a castle")
 
     def test_area_photos_below_the_threshold_go_to_bedrock_inside_the_area(self):
         self.locate.return_value = ("a castle", iter([AREA]), False)
