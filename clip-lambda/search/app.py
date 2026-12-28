@@ -10,17 +10,11 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from common import aws, clip_encoder
-from common import config
-from search import fallback
-from search import places
-from common import vector_store
+from common import aws, clip_encoder, config, vector_store
+from search import fallback, places
 
 logger = logging.getLogger()
-logger.setLevel(config.LOG_LEVEL)
-# At DEBUG these two print every signed AWS request, including the temporary access token: never let them talk.
-for noisy in ("botocore", "urllib3"):
-    logging.getLogger(noisy).setLevel(logging.WARNING)
+config.setup_logging(config.LOG_LEVEL)
 
 # --- Cold start: check the configuration and load the model once ---
 config.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX")

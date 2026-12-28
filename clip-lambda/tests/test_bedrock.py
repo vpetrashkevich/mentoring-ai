@@ -6,6 +6,7 @@ from unittest import mock
 
 import support  # noqa: F401  (must come first: environment, network block)
 from botocore.exceptions import ClientError
+
 from common import aws, bedrock
 
 REPLY = {"output": {"message": {"content": [{"text": "ok"}]}}}

@@ -6,10 +6,20 @@
 """
 
 import asyncio
+import json
 import os
+import re
 import threading
 
 from common import aws, config
+
+
+def json_object(text: str) -> dict:
+    """The first {...} in the model's answer as a dict. Raises ValueError if there is none or it is not JSON."""
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if not match:
+        raise ValueError(f"No JSON in the model answer: {text[:100]!r}")
+    return json.loads(match.group(0))
 
 
 class Bedrock:
@@ -35,6 +45,10 @@ class Bedrock:
         if not config.FALLBACK_MODEL_ID:
             raise RuntimeError("FALLBACK_MODEL_ID is not set: Bedrock is off")
         return await asyncio.to_thread(self._call, content, max_tokens, temperature)
+
+    def ask_text(self, prompt: str) -> str:
+        """One text-only question (no photos are sent); the answer is as repeatable as the model allows."""
+        return self.converse_sync([{"text": prompt}], max_tokens=400, temperature=0)
 
     def converse_sync(self, content: list[dict], max_tokens: int, temperature: float | None = None) -> str:
         """For the sync handlers (own event loop per call): do not call it from inside a running event loop."""

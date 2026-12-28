@@ -5,10 +5,11 @@ import unittest
 from unittest import mock
 
 import support
-from search import fallback
-from indexing import geotag
-from common import image_store
 from PIL import Image
+
+from common import image_store
+from indexing import geotag
+from search import fallback
 
 TABLE = {"photos": {"0010089264bb0573": "7", "00100b5252453ed9": "8"},
          "landmarks": {"7": {"lat": 1.0, "lon": 2.0, "place": "Kopaonik", "country": "RS", "source": "wikidata"},

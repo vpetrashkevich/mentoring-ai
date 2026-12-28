@@ -15,10 +15,8 @@ import json
 import time
 from pathlib import Path
 
-from common import clip_encoder
-from common import config
+from common import clip_encoder, config, vector_store
 from search import fallback
-from common import vector_store
 
 POOL = 10   # same pool size as the labeling page
 
@@ -38,7 +36,7 @@ def main() -> None:
         started = time.perf_counter()
         try:
             judge["keep"] = fallback.verify(q["query"], top[: config.FALLBACK_CANDIDATES])
-        except Exception as exc:   # a failed call is a result too: the app would then return the index results
+        except Exception as exc:   # noqa: BLE001  a failed call is a result too: the app would then return the index results
             judge["error"] = repr(exc)[:200]
         judge["seconds"] = round(time.perf_counter() - started, 2)
         rows.append({"id": q["id"], "query": q["query"], "top": top, "judge": judge})

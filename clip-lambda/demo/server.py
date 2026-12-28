@@ -27,7 +27,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _call(self, method: str, body: str = "") -> None:
-        from search import app                                    # loads the model: slow, once, on first use
+        from search import app  # loads the model: slow, once, on first use
         result = app.lambda_handler(to_event(method, body), None)
         self._send(result["statusCode"], result.get("headers", {}), result["body"])
 
@@ -49,7 +49,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    from search import app                                        # warm the model before the health check starts passing
     logger.info("Model ready, listening on 8080")
     HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
 

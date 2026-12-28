@@ -36,10 +36,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval"))
 sys.stdout.reconfigure(encoding="utf-8")
 
-import boto3  # noqa: E402
-import build_queries as gld  # noqa: E402  (list_keys, rows, landmark_name)
-from indexing import geotag  # noqa: E402  (these need the environment loaded above)
-from common import config, vector_store  # noqa: E402
+import boto3
+import build_queries as gld
+
+from common import config, vector_store
+from indexing import geotag
 
 TABLE = ROOT / "geo" / "dataset_places.json"
 WIKIDATA_CACHE = ROOT / "geo" / "wikidata.json"
@@ -130,7 +131,7 @@ def place_of(name: str, position: tuple[float, float] | None) -> dict | None:
     if position:
         try:
             admin = geotag.by_position(*position)
-        except Exception:   # country, region and city are a nicety, the coordinates are what matters
+        except Exception:   # noqa: BLE001  country, region and city are a nicety, the coordinates are what matters
             admin = {}
         return {"lat": position[0], "lon": position[1], "place": name[:80], "country": admin.get("country", ""),
                 **{k: admin[k] for k in ("region", "locality") if k in admin}, "source": "wikidata"}
@@ -181,7 +182,7 @@ def add_regions(table: dict) -> int:
     def fill(place: dict) -> bool:
         try:
             admin = geotag.by_position(place["lat"], place["lon"])
-        except Exception as error:
+        except Exception as error:   # noqa: BLE001  one failed place must not stop the run
             print("  failed:", place["place"][:40].encode("ascii", "replace").decode(), error)
             return False
         place.update({k: admin[k] for k in ("region", "locality") if k in admin})

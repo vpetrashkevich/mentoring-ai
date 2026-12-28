@@ -1,12 +1,9 @@
 """Second opinion from Bedrock when the vector index is not confident about a query."""
 
 import io
-import json
-import re
 
-from common import config
-from common.bedrock import Bedrock
-from common import image_store
+from common import config, image_store
+from common.bedrock import Bedrock, json_object
 
 PROMPT = ('Search query: "{query}"\nBelow are {count} candidate photos, numbered in order. '
           'List the numbers of the photos that clearly match the query, best first. '
@@ -24,16 +21,8 @@ def verify(query: str, candidates: list[dict]) -> list[str]:
     return parse(Bedrock().converse_sync(content, max_tokens=100), candidates)
 
 
-def converse_text(prompt: str) -> str:
-    """One text-only question to the fallback model (no photos are sent). Raises if the call fails."""
-    return Bedrock().converse_sync([{"text": prompt}], max_tokens=400, temperature=0)
-
-
 def parse(text: str, candidates: list[dict]) -> list[str]:
-    match = re.search(r"\{.*\}", text, re.S)
-    if not match:
-        raise ValueError(f"No JSON in the model answer: {text[:100]!r}")
-    numbers = json.loads(match.group(0)).get("matches", [])
+    numbers = json_object(text).get("matches", [])
     return [candidates[n - 1]["image"] for n in dict.fromkeys(numbers) if type(n) is int and 1 <= n <= len(candidates)]
 
 

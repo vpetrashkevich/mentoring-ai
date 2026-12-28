@@ -15,7 +15,7 @@ import boto3
 from botocore.config import Config
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
-import build_queries as gld   # list_keys, rows, landmark_name
+import build_queries as gld  # list_keys, rows, landmark_name
 
 REGION = "eu-north-1"
 UPLOAD_KEY = "clip-finetune/data/captions.jsonl"

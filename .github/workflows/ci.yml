@@ -22,6 +22,8 @@ jobs:
       # Unit tests mock the model and AWS, so torch/transformers are not needed.
       - name: Install light dependencies
         run: pip install boto3 "numpy<2" Pillow python-dotenv
+      - name: Lint (ruff, default rules; the version is pinned because the defaults change between versions)
+        run: pip install ruff==0.17.8 && ruff check .
       - name: Unit tests
         run: python -I -m unittest discover -s tests -p "test_*.py" -v
 

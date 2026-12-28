@@ -22,11 +22,8 @@ import urllib.parse
 from collections import Counter, defaultdict
 from pathlib import Path
 
-import boto3
-from botocore.config import Config
-
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from common import config  # noqa: E402  (only for IMAGE_EXTENSIONS)
+from common import image_store
 
 TYPE_QUERIES, NATURAL_QUERIES, NAME_QUERIES = 25, 5, 15   # NATURAL_QUERIES are part of TYPE_QUERIES
 GENERIC_TYPES = {"building"}                              # too vague and overlaps with every building type
@@ -43,11 +40,7 @@ def rows(path: Path):
 
 
 def list_keys(bucket: str) -> list[str]:
-    s3 = boto3.client("s3", config=Config(retries={"mode": "standard", "max_attempts": 10}))
-    keys = []
-    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket):
-        keys += [o["Key"] for o in page.get("Contents", []) if o["Key"].lower().endswith(config.IMAGE_EXTENSIONS)]
-    return sorted(keys)
+    return sorted(image_store.list_image_keys(bucket))
 
 
 def landmark_name(category_url: str) -> str:

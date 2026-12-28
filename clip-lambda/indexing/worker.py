@@ -59,10 +59,8 @@ def run_once(sqs, queue_url: str, handle) -> int:
 
 def main() -> None:
     config.require("QUEUE_URL")
-    logging.basicConfig(level=config.LOG_LEVEL, format="%(levelname)s %(name)s %(message)s")
-    logging.getLogger("botocore").setLevel(logging.WARNING)    # at DEBUG it would print signed requests
-    logging.getLogger("urllib3").setLevel(logging.WARNING)
-    from indexing import indexer                     # loads the model: slow, once
+    config.setup_logging(config.LOG_LEVEL, "%(levelname)s %(name)s %(message)s")
+    from indexing import indexer  # loads the model: slow, once
     signal.signal(signal.SIGTERM, _on_sigterm)
     sqs = aws.client("sqs")
     while not _stop:

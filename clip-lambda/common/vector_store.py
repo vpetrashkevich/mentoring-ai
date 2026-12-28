@@ -2,7 +2,6 @@
 
 from common import aws, config
 
-
 _client = aws.client("s3vectors", config.VECTOR_REGION, max_attempts=10)
 _index = {"vectorBucketName": config.VECTOR_BUCKET, "indexName": config.VECTOR_INDEX}
 

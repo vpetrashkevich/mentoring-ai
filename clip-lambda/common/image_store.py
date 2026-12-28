@@ -1,17 +1,15 @@
 """Reading images from a regular S3 bucket."""
 
-import logging
 import io
+import logging
 import warnings
-from typing import Iterator
-
-from common import aws
-from common.config import IMAGE_EXTENSIONS
+from collections.abc import Iterator
 
 from botocore.exceptions import ClientError
 from PIL import Image, UnidentifiedImageError
 
-
+from common import aws
+from common.config import IMAGE_EXTENSIONS
 
 _s3 = aws.client("s3", max_attempts=10)
 
@@ -49,7 +47,7 @@ def load_image(bucket: str, key: str) -> Image.Image:
     image = Image.open(io.BytesIO(obj["Body"].read()))
     try:
         gps = dict(image.getexif().get_ifd(0x8825))   # EXIF GPS block
-    except Exception:   # shortcut: a damaged EXIF block of any kind only costs the photo its place
+    except Exception:   # noqa: BLE001  shortcut: a damaged EXIF block of any kind only costs the photo its place
         gps = {}
     rgb = image.convert("RGB")
     # Kept on the image for geotag.locate_photo (pixels are converted, EXIF is not carried over)

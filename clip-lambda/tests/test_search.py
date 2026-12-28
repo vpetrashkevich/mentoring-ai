@@ -39,7 +39,7 @@ class Search(unittest.TestCase):
         self.assertEqual(self.query.call_args.args[1], 10)
 
     def test_each_photo_must_reach_the_threshold_not_only_the_first(self):
-        results, source, confident, area, approximate = app.search("a castle")
+        results, source, confident, _area, _approximate = app.search("a castle")
         self.assertEqual(self.keys(results), ["0.jpg", "1.jpg", "2.jpg"])
         self.assertEqual((source, confident), ("index", True))
         self.verify.assert_not_called()

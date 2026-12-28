@@ -20,9 +20,7 @@ from pathlib import Path
 import boto3
 from botocore.config import Config
 
-from common import clip_encoder
-from common import config
-from common import vector_store
+from common import clip_encoder, config, vector_store
 
 POOL = 10                 # photos taken from the index for each query
 SHOW_ALL_UP_TO = 5        # labeled photos are added to the page when a query has this few of them

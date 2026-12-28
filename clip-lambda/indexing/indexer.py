@@ -10,22 +10,17 @@ so an interrupted indexing run simply continues on the next run.
 import json
 import logging
 import sys
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from itertools import batched
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import unquote_plus
 
-from common import clip_encoder
-from common import config
+from common import clip_encoder, config, image_store, vector_store
 from indexing import geotag
-from common import image_store
-from common import vector_store
 
 logger = logging.getLogger()
-logger.setLevel(config.LOG_LEVEL)
-# At DEBUG these two print every signed AWS request, including the temporary access token: never let them talk.
-for noisy in ("botocore", "urllib3"):
-    logging.getLogger(noisy).setLevel(logging.WARNING)
+config.setup_logging(config.LOG_LEVEL)
 
 # Stop when less than a minute is left before the Lambda timeout
 SAFETY_MARGIN_MS = 60_000
@@ -40,15 +35,21 @@ def lambda_handler(event: dict, context: Any) -> dict:
     force = bool(event.get("force", False))
     return index_prefix(prefix, force, time_left_ms=context.get_remaining_time_in_millis)
 
+def index_batch(keys: tuple[str, ...]) -> tuple[int, int]:
+    """Load the images, embed them and write the records of one batch. Return (indexed, invalid)."""
+    loaded_keys, images = image_store.load_images(config.BUCKET_NAME, keys)
+    vectors = clip_encoder.embed_images(images)
+    vector_store.put_vectors(build_records(loaded_keys, images, vectors))
+    return len(loaded_keys), len(keys) - len(loaded_keys)
+
+
 def index_keys(keys: list[str]) -> tuple[int, int]:
     """Index the keys in batches. Return (indexed, invalid)."""
     indexed = invalid = 0
     for key_batch in batched(keys, config.BATCH_SIZE):
-        loaded_keys, images = image_store.load_images(config.BUCKET_NAME, key_batch)
-        vectors = clip_encoder.embed_images(images)
-        vector_store.put_vectors(build_records(loaded_keys, images, vectors))
-        indexed += len(loaded_keys)
-        invalid += len(key_batch) - len(loaded_keys)
+        done, bad = index_batch(key_batch)
+        indexed += done
+        invalid += bad
     return indexed, invalid
 
 def message_records(message: dict) -> list:
@@ -94,12 +95,9 @@ def index_prefix(prefix: str, force: bool, time_left_ms: Callable[[], float]) ->
             logger.warning("Stopping early: Lambda timeout is close, run again to continue")
             break
 
-        keys, images = image_store.load_images(config.BUCKET_NAME, key_batch)
-        vectors = clip_encoder.embed_images(images)
-        vector_store.put_vectors(build_records(keys, images, vectors))
-
-        indexed += len(keys)
-        invalid += len(key_batch) - len(keys)
+        done, bad = index_batch(key_batch)
+        indexed += done
+        invalid += bad
         logger.info("Indexed %d / %d", indexed + invalid, len(todo))
 
     remaining = len(todo) - indexed - invalid
@@ -123,7 +121,7 @@ def to_record(key: str, vector: list[float], place: dict | None = None) -> dict:
         "metadata": {
             "folder": key.rpartition("/")[0],
             "model": config.MODEL_ID,
-            "indexed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "indexed_at": datetime.now(UTC).isoformat(timespec="seconds"),
             **(place or {}),
         },
     }
@@ -131,7 +129,7 @@ def to_record(key: str, vector: list[float], place: dict | None = None) -> dict:
 
 if __name__ == "__main__":
     # Local run without a Lambda emulator: time is not limited
-    logging.basicConfig(level=config.LOG_LEVEL, format="%(asctime)s %(levelname)s %(message)s")
+    config.setup_logging(config.LOG_LEVEL, "%(asctime)s %(levelname)s %(message)s")
     args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     result = index_prefix(
         prefix=args[0] if args else config.S3_PREFIX,

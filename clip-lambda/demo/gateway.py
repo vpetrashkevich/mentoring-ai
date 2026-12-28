@@ -15,7 +15,8 @@ import hmac
 import os
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from botocore.exceptions import ClientError
 
@@ -84,7 +85,7 @@ def wake(event: dict, cfn) -> dict:
     cookie = {"Set-Cookie": f"demo={given}; Secure; HttpOnly; SameSite=Strict; Max-Age=28800"}
     stack = get_stack(cfn)
     if stack is None:
-        cfn.create_stack(StackName=STACK, TemplateBody=open(TEMPLATE, encoding="utf-8").read(), RoleARN=ROLE_ARN,
+        cfn.create_stack(StackName=STACK, TemplateBody=Path(TEMPLATE).read_text(encoding="utf-8"), RoleARN=ROLE_ARN,
                          Parameters=[{"ParameterKey": "DemoToken", "ParameterValue": TOKEN}])
     elif stack["StackStatus"] in FAILED:
         cfn.delete_stack(StackName=STACK)
@@ -97,7 +98,7 @@ def wake(event: dict, cfn) -> dict:
 
 
 def reap(cfn, cw, now: datetime | None = None) -> str:
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     stack = get_stack(cfn)
     if stack is None or stack["StackStatus"] == "DELETE_IN_PROGRESS":
         return "none"

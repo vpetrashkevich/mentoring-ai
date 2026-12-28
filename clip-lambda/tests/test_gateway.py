@@ -1,13 +1,13 @@
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest import mock
 
-import support  # noqa: F401  (blocks the network, sets dummy AWS settings)
+import support
 from botocore.exceptions import ClientError
 
 from demo import gateway
 
-NOW = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
 gateway.TOKEN = "secret"
 gateway.TEMPLATE = str(support.ROOT / "infra" / "ecs-demo.yaml")
 

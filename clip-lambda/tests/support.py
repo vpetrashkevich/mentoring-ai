@@ -34,7 +34,7 @@ def _no_network(sock, address, *args, **kwargs):
 
 socket.socket.connect = _no_network
 
-from PIL import Image  # noqa: E402
+from PIL import Image
 
 ODAIBA = {1: "N", 2: (35.0, 37.0, 52.68), 3: "E", 4: (139.0, 46.0, 40.0)}   # Odaiba, Tokyo
 

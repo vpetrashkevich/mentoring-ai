@@ -3,12 +3,14 @@
 import io
 import json
 import unittest
+from typing import ClassVar
 from unittest import mock
 
 import support
-from common import image_store
 from botocore.exceptions import ClientError
 from PIL import Image
+
+from common import image_store
 
 indexer = support.import_indexer()
 CREATED, REMOVED = "ObjectCreated:Put", "ObjectRemoved:Delete"
@@ -119,7 +121,7 @@ class LoadImages(unittest.TestCase):
 
 
 class Records(unittest.TestCase):
-    PLACE = {"lat": 1.0, "lon": 2.0, "place": "Old", "country": "XX"}
+    PLACE: ClassVar[dict] = {"lat": 1.0, "lon": 2.0, "place": "Old", "country": "XX"}
 
     def build(self, located, stored, keys=("1/a.jpg",)):
         with mock.patch.object(indexer.geotag, "locate_photo", side_effect=located), \

@@ -15,7 +15,11 @@ import boto3
 from botocore.config import Config
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "infra" / "smoke"))
-from run_smoke_job import IMAGE, STACKS, outputs   # the same training image and stack names as the smoke test
+from run_smoke_job import (  # the same training image and stack names as the smoke test
+    IMAGE,
+    STACKS,
+    outputs,
+)
 
 HERE = Path(__file__).resolve().parent
 

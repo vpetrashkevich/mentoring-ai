@@ -5,6 +5,7 @@ import unittest
 from unittest import mock
 
 import support  # noqa: F401  (must come first: environment, network block)
+
 from search import places
 
 
@@ -18,7 +19,7 @@ def with_geocoder(*items):
 
 
 def with_model(text=None, error=None):
-    return mock.patch.object(places.fallback, "converse_text", return_value=text, side_effect=error)
+    return mock.patch.object(places.Bedrock, "ask_text", return_value=text, side_effect=error)
 
 
 class Base(unittest.TestCase):
@@ -230,7 +231,7 @@ class Locate(Base):
 
     def test_model_failure_falls_back_to_the_rules(self):
         with with_model(error=RuntimeError("boom")):
-            what, areas, bare = places.locate("a castle in Japan")
+            what, _areas, bare = places.locate("a castle in Japan")
         self.assertEqual((what, bare), ("a castle", False))
 
     def test_unusable_answer_falls_back_to_the_rules(self):

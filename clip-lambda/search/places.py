@@ -8,19 +8,18 @@ The first area that holds at least one photo wins (see app.search); none -> a pl
 Photos carry lat, lon, country, region, locality, place (see geotag.py and geo/enrich_index.py).
 """
 
-import json
 import logging
 import re
+from collections.abc import Iterator
 from functools import lru_cache
-from typing import Iterator
 
 from common import aws, config
-from search import fallback
+from common.bedrock import Bedrock, json_object
 
 logger = logging.getLogger(__name__)
 
 _client = aws.client("geo-places", config.PLACES_REGION, read_timeout=5, max_attempts=3)
-_PHRASE = re.compile(r"^(?P<what>.+?)\s+(?:in|near|around|at)\s+(?P<where>\S.*)$", re.I)
+_PHRASE = re.compile(r"^(?P<what>.+?)\s+(?:in|near|around|at)\s+(?P<where>\S.*)$", re.IGNORECASE)
 _ANY_CASE = {"Country", "Region"}             # "japan" and "bavaria" are safe to accept in lowercase
 _IF_CAPITALIZED = {"Locality", "SubRegion"}   # "winter" is also a town in Wisconsin: trust only "Winter"
 
@@ -65,7 +64,7 @@ def is_usable(place_type: str, score: float, where: str) -> bool:
 
 
 def _capitalized(where: str) -> bool:
-    return re.sub(r"^the\s+", "", where, flags=re.I)[:1].isupper()
+    return re.sub(r"^the\s+", "", where, flags=re.IGNORECASE)[:1].isupper()
 
 
 def box_filter(box) -> dict:
@@ -123,11 +122,8 @@ def _geocoder_areas(where: str) -> Iterator[dict]:
 
 def parse_places(text: str) -> list[dict]:
     """Valid entries of the model's answer: [{"countries": [codes], "box": [w, s, e, n] | None}]."""
-    match = re.search(r"\{.*\}", text, re.S)
-    if not match:
-        raise ValueError(f"No JSON in the model answer: {text[:100]!r}")
     valid = []
-    for entry in json.loads(match.group(0)).get("places", [])[:6]:
+    for entry in json_object(text).get("places", [])[:6]:
         countries, box = entry.get("countries"), entry.get("box")
         if not isinstance(countries, list) or not 1 <= len(countries) <= 12 \
                 or not all(isinstance(c, str) and _CODE.match(c) for c in countries):
@@ -145,7 +141,7 @@ def parse_places(text: str) -> list[dict]:
 
 @lru_cache(maxsize=128)   # a failed call raises and is not cached
 def _ask_model(where: str) -> tuple[dict, ...]:
-    reply = fallback.converse_text(_ASK.format(where=where.replace('"', "'")))
+    reply = Bedrock().ask_text(_ASK.format(where=where.replace('"', "'")))
     return tuple(parse_places(reply))
 
 
@@ -183,13 +179,10 @@ def areas(where: str, use_model: bool = True) -> Iterator[dict]:
 def parse_split(text: str, query: str) -> tuple[str, str]:
     """('what', 'where') from the model's answer; where is '' when the query names no place, what is '' when the
     whole query is a place. Both parts must be copied from the query: an answer with other words is not trusted."""
-    match = re.search(r"\{.*\}", text, re.S)
-    if not match:
-        raise ValueError(f"No JSON in the model answer: {text[:100]!r}")
-    answer = json.loads(match.group(0))
+    answer = json_object(text)
     what, where = answer.get("what") or "", answer.get("where") or ""
     if not isinstance(what, str) or not isinstance(where, str):
-        raise ValueError("what and where must be strings")
+        raise ValueError("what and where must be strings")   # noqa: TRY004  callers catch ValueError for any unusable answer
     what, where = what.strip(), where.strip()
     if not (what or where) or any(part.casefold() not in query.casefold() for part in (what, where)):
         raise ValueError(f"The answer is not made of the query words: {what!r}, {where!r}")
@@ -198,7 +191,7 @@ def parse_split(text: str, query: str) -> tuple[str, str]:
 
 @lru_cache(maxsize=256)   # a failed call raises and is not cached
 def _ask_split(query: str) -> tuple[str, str]:
-    return parse_split(fallback.converse_text(_SPLIT.format(query=query.replace('"', "'"))), query)
+    return parse_split(Bedrock().ask_text(_SPLIT.format(query=query.replace('"', "'"))), query)
 
 
 def _by_rules(query: str) -> tuple[str, str]:
