@@ -103,8 +103,11 @@ def locate_photo(key: str, image) -> dict | None:
         position = position_from_gps(image.info.get("exif_gps") or {})
         if position:
             return by_position(*position)
-        if place := by_dataset(key):
-            return place
+        try:
+            if place := by_dataset(key):
+                return place
+        except Exception:   # an unreadable table must not hide an explicit landmark name (the GPS source above does not fall through: it is more trusted)
+            logger.exception("Dataset table lookup failed, trying the landmark name")
         name = (image.info.get("s3_metadata") or {}).get("landmark")
         return by_name(name) if name else None
     except Exception:
