@@ -37,7 +37,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import boto3
 
-from common import config, vector_store
+from common import config, runtime, vector_store
 from gld import dataset
 from indexing import geotag
 
@@ -211,7 +211,7 @@ if __name__ == "__main__":
 
     needed = ["BUCKET_NAME"] + ([] if args.skip_index or args.limit else ["VECTOR_BUCKET", "VECTOR_INDEX"])
     try:
-        config.require(*needed)   # in .env or in the environment
+        runtime.require(*needed)   # in .env or in the environment
     except RuntimeError as exc:
         sys.exit(f"{exc}. Put them in {ROOT / '.env'} or export them.")
 

@@ -15,7 +15,7 @@ import json
 import time
 from pathlib import Path
 
-from common import clip_encoder, config, vector_store
+from common import clip_encoder, config, runtime, vector_query
 from search import fallback
 from search.service import load_jpeg
 
@@ -28,11 +28,11 @@ def main() -> None:
     parser.add_argument("--queries", type=Path, default=here / "queries.json")
     parser.add_argument("--out", type=Path, default=here / "results.json")
     args = parser.parse_args()
-    config.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX", "FALLBACK_MODEL_ID")
+    runtime.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX", "FALLBACK_MODEL_ID")
 
     rows = []
     for q in json.loads(args.queries.read_text(encoding="utf-8")):
-        top = vector_store.query(clip_encoder.embed_text(q["query"]), POOL)
+        top = vector_query.query(clip_encoder.embed_text(q["query"]), POOL)
         judge = {}
         started = time.perf_counter()
         try:

@@ -12,7 +12,8 @@ from functools import lru_cache
 
 from common import config
 from common.area import Area
-from common.bedrock import Bedrock, json_object
+from common.bedrock import Bedrock
+from common.model_json import json_object
 from search import places
 
 logger = logging.getLogger(__name__)

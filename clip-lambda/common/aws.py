@@ -12,28 +12,13 @@ The demo gateway is the exception: it is a single-file Lambda and uses boto3 dir
 
 import logging
 import threading
-from pathlib import Path
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import (
-    ClientError,
-    CredentialRetrievalError,
-    NoCredentialsError,
-)
-from dotenv import load_dotenv
+
+from common import credentials
 
 logger = logging.getLogger(__name__)
-
-ENV_FILE = Path(__file__).resolve().parent.parent / ".env"   # local runs only; in AWS the file does not exist
-CREDENTIAL_ERRORS = {"ExpiredToken", "ExpiredTokenException", "RequestExpired", "UnrecognizedClientException",
-                     "InvalidClientTokenId", "InvalidSignatureException"}
-
-
-def credentials_failed(error: Exception) -> bool:
-    if isinstance(error, (NoCredentialsError, CredentialRetrievalError)):
-        return True
-    return isinstance(error, ClientError) and error.response.get("Error", {}).get("Code") in CREDENTIAL_ERRORS
 
 
 class Aws:
@@ -61,7 +46,7 @@ class Aws:
         """Start again: with reload_env the .env file is read again and wins over the old environment values."""
         with self._lock:
             if reload_env:
-                load_dotenv(ENV_FILE, override=True)
+                credentials.reload_env()
             self._session = None
             self.generation += 1
 
@@ -104,7 +89,7 @@ class Client:
             try:
                 return attribute(*args, **kwargs)
             except Exception as error:
-                if not credentials_failed(error):
+                if not credentials.credentials_failed(error):
                     raise
                 logger.warning("AWS credentials failed for %s (%s), initialising again", self._service, type(error).__name__)
             self._owner.initialize(reload_env=True)

@@ -8,7 +8,7 @@ import io
 import logging
 from typing import NamedTuple
 
-from common import clip_encoder, config, image_store, vector_store
+from common import clip_encoder, config, image_store, vector_query
 from search import fallback
 from search import query as place_query  # "query" is the argument name in search()
 
@@ -60,7 +60,7 @@ def verify_with_bedrock(subject: str, sample: list[dict], judge) -> tuple[list[d
         return sample, "index"
 
 
-def search(query: str, *, index=vector_store, encoder=clip_encoder, judge=fallback, locate=place_query.locate) -> SearchResult:
+def search(query: str, *, index=vector_query, encoder=clip_encoder, judge=fallback, locate=place_query.locate) -> SearchResult:
     """Find the photos for a query: first inside the place it names (if any), then ranked by what it asks for.
     The parts it works with are parameters (index: query(); encoder: embed_text(); judge: verify(); locate) so tests can pass fakes."""
     use_fallback = bool(config.FALLBACK_MODEL_ID)

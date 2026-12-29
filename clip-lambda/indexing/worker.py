@@ -8,7 +8,7 @@ SIGTERM (ECS stop) finishes the batch in hand and exits.
 import logging
 import signal
 
-from common import aws, config
+from common import aws, config, runtime
 
 logger = logging.getLogger("worker")
 _stop = False
@@ -58,8 +58,8 @@ def run_once(sqs, queue_url: str, handle) -> int:
 
 
 def main() -> None:
-    config.require("QUEUE_URL")
-    config.setup_logging(config.LOG_LEVEL, "%(levelname)s %(name)s %(message)s")
+    runtime.require("QUEUE_URL")
+    runtime.setup_logging(config.LOG_LEVEL, "%(levelname)s %(name)s %(message)s")
     from indexing import indexer  # loads the model: slow, once
     signal.signal(signal.SIGTERM, _on_sigterm)
     sqs = aws.client("sqs")

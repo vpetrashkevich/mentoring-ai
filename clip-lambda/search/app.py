@@ -9,14 +9,14 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from common import aws, clip_encoder, config
+from common import aws, clip_encoder, config, runtime
 from search import service
 
 logger = logging.getLogger()
-config.setup_logging(config.LOG_LEVEL)
+runtime.setup_logging(config.LOG_LEVEL)
 
 # --- Cold start: check the configuration and load the model once ---
-config.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX")
+runtime.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX")
 clip_encoder.warm_up_text()
 
 PAGE = (Path(__file__).parent / "index.html").read_text(encoding="utf-8")

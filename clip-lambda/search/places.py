@@ -8,15 +8,18 @@ The first area that holds at least one photo wins (see app.search); none -> a pl
 Photos carry lat, lon, country, region, locality, place (see geotag.py and geo/enrich_index.py).
 """
 
+import json
 import logging
 import re
 from collections.abc import Iterator
 from dataclasses import replace
 from functools import lru_cache
+from pathlib import Path
 
 from common import aws, config
 from common.area import Area
-from common.bedrock import Bedrock, json_object
+from common.bedrock import Bedrock
+from common.model_json import json_object
 
 logger = logging.getLogger(__name__)
 
@@ -25,16 +28,7 @@ _ANY_CASE = {"Country", "Region"}             # "japan" and "bavaria" are safe t
 _IF_CAPITALIZED = {"Locality", "SubRegion"}   # "winter" is also a town in Wisconsin: trust only "Winter"
 
 # A country and its overseas territories, which the geocoder reports as separate countries.
-GROUPS = {
-    "FR": ["FR", "GF", "GP", "MQ", "RE", "YT", "PM", "PF", "NC", "WF", "BL", "MF"],
-    "US": ["US", "PR", "GU", "VI", "AS", "MP"],
-    "GB": ["GB", "GI"],
-    "NL": ["NL", "AW", "CW", "SX"],
-    "DK": ["DK", "GL", "FO"],
-    "CN": ["CN", "HK", "MO"],
-    "AU": ["AU", "CX", "CC", "NF"],
-    "NZ": ["NZ", "CK", "NU", "TK"],
-}
+GROUPS = json.loads((Path(__file__).parent / "country_groups.json").read_text(encoding="utf-8"))
 _CODE = re.compile(r"^[A-Z]{2}$")
 _ASK = ('A user searches photos for the location "{where}". Name the places this phrase can mean, at most 6. '
         'For each give the ISO 3166-1 alpha-2 codes of the countries it covers and an approximate bounding box '

@@ -11,22 +11,20 @@ import json
 import logging
 import sys
 from collections.abc import Callable
-from datetime import UTC, datetime
 from itertools import batched
 from typing import Any
-from urllib.parse import unquote_plus
 
-from common import clip_encoder, config, image_store, vector_store
-from indexing import geotag
+from common import clip_encoder, config, image_store, runtime, vector_store
+from indexing import events, records
 
 logger = logging.getLogger()
-config.setup_logging(config.LOG_LEVEL)
+runtime.setup_logging(config.LOG_LEVEL)
 
 # Stop when less than a minute is left before the Lambda timeout
 SAFETY_MARGIN_MS = 60_000
 
 # --- Cold start ---
-config.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX")
+runtime.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX")
 clip_encoder.warm_up_images()
 
 
@@ -39,7 +37,7 @@ def index_batch(keys: tuple[str, ...]) -> tuple[int, int]:
     """Load the images, embed them and write the records of one batch. Return (indexed, invalid)."""
     loaded_keys, loaded = image_store.load_images(config.BUCKET_NAME, keys)
     vectors = clip_encoder.embed_images([item.pixels for item in loaded])
-    vector_store.put_vectors(build_records(loaded_keys, loaded, vectors))
+    vector_store.put_vectors(records.build_records(loaded_keys, loaded, vectors))
     return len(loaded_keys), len(keys) - len(loaded_keys)
 
 
@@ -52,31 +50,8 @@ def index_keys(keys: list[str]) -> tuple[int, int]:
         invalid += bad
     return indexed, invalid
 
-def message_records(message: dict) -> list:
-    """S3 records of one SQS message. A body that is not an S3 notification cannot succeed on retry:
-    it is skipped (and logged by id), so it does not fail the whole batch."""
-    try:
-        records = json.loads(message["body"]).get("Records", [])   # s3:TestEvent has no Records field
-    except (ValueError, AttributeError):                          # not JSON, or JSON that is not an object
-        records = None
-    if not isinstance(records, list):
-        logger.warning("Skipping message %s: body is not an S3 notification", message.get("messageId"))
-        return []
-    return records
-
-
 def sqs_handler(event: dict, context: Any) -> dict:
-    created, removed = {}, {}          # dicts instead of sets: they keep the order
-    for message in event["Records"]:
-        for record in message_records(message):
-            key = unquote_plus(record["s3"]["object"]["key"])
-            if not key.lower().endswith(image_store.IMAGE_EXTENSIONS):
-                continue                               # placeholder "folder" objects like "5/" and non-images
-            if record["eventName"].startswith("ObjectRemoved"):
-                removed[key] = None
-            elif record["eventName"].startswith("ObjectCreated"):
-                created[key] = None
-
+    created, removed = events.image_changes(event)
     indexed, invalid = index_keys(list(created))
     vector_store.delete_vectors(list(removed))
     logger.info("Indexed %d, invalid %d, deleted %d", indexed, invalid, len(removed))
@@ -105,31 +80,9 @@ def index_prefix(prefix: str, force: bool, time_left_ms: Callable[[], float]) ->
             "invalid": invalid, "remaining": remaining, "done": remaining == 0}
 
 
-def build_records(keys: list[str], loaded: list[image_store.LoadedImage], vectors: list[list[float]]) -> list[dict]:
-    """Records for a batch, each with the photo's place (lat, lon, country, place) when it can be found.
-    A photo without a new place keeps the one already in the index: writing a record replaces the old one."""
-    places = [geotag.locate_photo(key, item) for key, item in zip(keys, loaded)]
-    kept = vector_store.get_geo([key for key, place in zip(keys, places) if not place])
-    return [to_record(key, vector, place or kept.get(key)) for key, vector, place in zip(keys, vectors, places)]
-
-
-def to_record(key: str, vector: list[float], place: dict | None = None) -> dict:
-    """One S3 Vectors record: image key + vector + metadata for filters (folder, model, time, optional place)."""
-    return {
-        "key": key,
-        "data": {"float32": vector},
-        "metadata": {
-            "folder": key.rpartition("/")[0],
-            "model": config.MODEL_ID,
-            "indexed_at": datetime.now(UTC).isoformat(timespec="seconds"),
-            **(place or {}),
-        },
-    }
-
-
 if __name__ == "__main__":
     # Local run without a Lambda emulator: time is not limited
-    config.setup_logging(config.LOG_LEVEL, "%(asctime)s %(levelname)s %(message)s")
+    runtime.setup_logging(config.LOG_LEVEL, "%(asctime)s %(levelname)s %(message)s")
     args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     result = index_prefix(
         prefix=args[0] if args else config.S3_PREFIX,

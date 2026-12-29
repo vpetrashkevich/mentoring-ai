@@ -20,7 +20,7 @@ from pathlib import Path
 import boto3
 from botocore.config import Config
 
-from common import clip_encoder, config, vector_store
+from common import clip_encoder, config, runtime, vector_query
 
 POOL = 10                 # photos taken from the index for each query
 SHOW_ALL_UP_TO = 5        # labeled photos are added to the page when a query has this few of them
@@ -162,7 +162,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=here / "labeling.html")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    config.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX")
+    runtime.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX")
 
     # A link signed for the wrong region is rejected by S3, so sign for the region the bucket really lives in.
     region = boto3.client("s3").head_bucket(Bucket=config.BUCKET_NAME)["ResponseMetadata"]["HTTPHeaders"]["x-amz-bucket-region"]
@@ -170,7 +170,7 @@ def main() -> None:
                       config=Config(signature_version="s3v4", retries={"mode": "standard", "max_attempts": 10}))
     items = []
     for number, q in enumerate(json.loads(args.queries.read_text(encoding="utf-8"))):
-        found = vector_store.query(clip_encoder.embed_text(q["query"]), POOL)
+        found = vector_query.query(clip_encoder.embed_text(q["query"]), POOL)
         rank_of = {r["image"]: rank for rank, r in enumerate(found, 1)}
         keys = list(rank_of)
         if len(q["relevant"]) <= SHOW_ALL_UP_TO:

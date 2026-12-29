@@ -6,7 +6,7 @@ from unittest import mock
 import support  # noqa: F401  (must come first: environment, network block)
 from botocore.exceptions import ClientError, NoCredentialsError
 
-from common import aws
+from common import aws, credentials
 
 
 def client_error(code):
@@ -23,7 +23,7 @@ class Base(unittest.TestCase):
         patcher = mock.patch.object(aws.boto3, "Session", side_effect=self.new_session)
         patcher.start()
         self.addCleanup(patcher.stop)
-        patcher = mock.patch.object(aws, "load_dotenv")
+        patcher = mock.patch.object(credentials, "load_dotenv")
         self.load_dotenv = patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -76,7 +76,7 @@ class CredentialFailures(Base):
         self.clients[0].get.side_effect = client_error("ExpiredTokenException")
         self.assertEqual(box.get(), "ok")
         self.assertEqual(len(self.clients), 2)                                   # a new client with new credentials
-        self.load_dotenv.assert_called_once_with(aws.ENV_FILE, override=True)   # the variables are read again
+        self.load_dotenv.assert_called_once_with(credentials.ENV_FILE, override=True)   # the variables are read again
 
     def test_all_clients_are_made_again_not_only_the_failing_one(self):
         first, second = aws.client("s3"), aws.client("sqs")

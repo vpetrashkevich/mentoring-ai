@@ -1,0 +1,10 @@
+{
+ "FR": ["FR", "GF", "GP", "MQ", "RE", "YT", "PM", "PF", "NC", "WF", "BL", "MF"],
+ "US": ["US", "PR", "GU", "VI", "AS", "MP"],
+ "GB": ["GB", "GI"],
+ "NL": ["NL", "AW", "CW", "SX"],
+ "DK": ["DK", "GL", "FO"],
+ "CN": ["CN", "HK", "MO"],
+ "AU": ["AU", "CX", "CC", "NF"],
+ "NZ": ["NZ", "CK", "NU", "TK"]
+}

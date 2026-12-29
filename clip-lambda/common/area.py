@@ -1,6 +1,6 @@
 """An area of the world a search is limited to, as the place resolver (search/places.py) finds it.
 
-The index is filtered by the stored place fields; vector_store.area_filter turns an Area into that filter.
+The index is filtered by the stored place fields; vector_query.area_filter turns an Area into that filter.
 """
 
 from dataclasses import dataclass

@@ -7,7 +7,7 @@ from unittest import mock
 import support  # noqa: F401  (must come first: environment, network block)
 from botocore.exceptions import ClientError
 
-from common import aws, bedrock
+from common import aws, bedrock, credentials
 
 REPLY = {"output": {"message": {"content": [{"text": "ok"}]}}}
 
@@ -18,7 +18,7 @@ class BedrockObject(unittest.TestCase):
             cls._instance = None
             self.addCleanup(setattr, cls, "_instance", None)
         self.clients = []
-        for target, name in ((aws.boto3, "Session"), (aws, "load_dotenv")):
+        for target, name in ((aws.boto3, "Session"), (credentials, "load_dotenv")):
             patcher = mock.patch.object(target, name, side_effect=self.new_session if name == "Session" else None)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -59,6 +59,11 @@ class BedrockObject(unittest.TestCase):
         with mock.patch.object(bedrock.config, "FALLBACK_MODEL_ID", ""), self.assertRaises(RuntimeError):
             bedrock.Bedrock().converse_sync([{"text": "hi"}], max_tokens=10)
         self.assertEqual(self.clients, [])
+
+    def test_another_model_can_be_named_even_when_the_project_model_is_off(self):
+        with mock.patch.object(bedrock.config, "FALLBACK_MODEL_ID", ""):
+            self.assertEqual(bedrock.Bedrock().ask_text("hi", model_id="other-model"), "ok")
+        self.assertEqual(self.clients[0].converse.call_args.kwargs["modelId"], "other-model")
 
     def test_calls_in_parallel_share_the_object_and_the_client(self):
         async def many():

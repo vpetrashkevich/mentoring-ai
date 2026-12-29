@@ -2,7 +2,8 @@
 
 from collections.abc import Callable
 
-from common.bedrock import Bedrock, json_object
+from common.bedrock import Bedrock
+from common.model_json import json_object
 
 PROMPT = ('Search query: "{query}"\nBelow are {count} candidate photos, numbered in order. '
           'List the numbers of the photos that clearly match the query, best first. '
