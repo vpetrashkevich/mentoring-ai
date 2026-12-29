@@ -24,6 +24,7 @@ function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 # Windows PowerShell 5.1 does not stop on a failing native command, so check the exit code here.
 function Run {
     param([scriptblock]$Command, [int]$Attempts = 1)
+    $ErrorActionPreference = "Continue"   # PS 5.1: native stderr (podman progress) must not abort; exit code is checked below
     for ($i = 1; $i -le $Attempts; $i++) {
         & $Command
         if ($LASTEXITCODE -eq 0) { return }

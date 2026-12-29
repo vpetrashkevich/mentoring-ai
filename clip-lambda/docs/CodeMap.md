@@ -86,7 +86,7 @@ S3 (ObjectCreated) → SQS → indexing/worker.py (ECS)  или  Lambda clip-ind
 ## Как запустить и проверить
 
 ```powershell
-python -I -m unittest discover -s tests -v     # ~130 тестов, 1 секунда, AWS не нужен
+python -I -m unittest discover -s tests -v     # ~150 тестов, 1 секунда, AWS не нужен
 ```
 
 Тесты заменяют модель и AWS подделками из `tests/support.py`; сеть в тестах заблокирована. CI (`ci.yml`) делает то же самое плюс проверку шаблонов и Dockerfile.

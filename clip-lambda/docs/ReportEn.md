@@ -229,13 +229,19 @@ The single-file `app.py` was split so the indexer and the search cannot drift ap
 
 | File | Role |
 |---|---|
-| [config.py](../common/config.py) | All environment variables in one place; `require()` checks mandatory ones per handler |
+| [config.py](../common/config.py) | Values of all environment variables (and `PLACE_FIELDS`, the place fields the index stores) |
+| [runtime.py](../common/runtime.py) | `setup_logging` and `require()`, which checks the mandatory variables of each entry point |
+| [aws.py](../common/aws.py), [credentials.py](../common/credentials.py) | The one factory of boto3 clients; a failed credentials call reads `.env` again and repeats once |
+| [bedrock.py](../common/bedrock.py), [model_json.py](../common/model_json.py) | The only door to Bedrock (singleton, async, `model_id` optional); JSON out of a model's answer |
 | [clip_encoder.py](../common/clip_encoder.py) | The only place where vectors are computed (`embed_text`, `embed_images`, L2-normalized). Separate text and vision models loaded with `lru_cache` |
-| [image_store.py](../common/image_store.py) | S3 reads: `list_image_keys` (paginated), `load_image(s)`, skips bad and missing files |
-| [vector_store.py](../common/vector_store.py) | S3 Vectors: `put_vectors` (chunks of 500), `existing_keys`, `query`, `delete_vectors` |
-| [indexer.py](../indexing/indexer.py) | `index_prefix` (bulk, resumable, stops before the Lambda timeout), `sqs_handler` (events), CLI entry point |
-| [app.py](../search/app.py) | Search handler, page, presigned URLs |
-| [fallback.py](../search/fallback.py) | Bedrock second opinion |
+| [image_store.py](../common/image_store.py) | S3 reads: `list_image_keys` (page by page), `load_image(s)` returning `LoadedImage` (pixels, GPS, S3 metadata); skips bad and missing files |
+| [vector_query.py](../common/vector_query.py), [area.py](../common/area.py) | Reading S3 Vectors: `query` inside an `Area`, `area_filter` turns the area into the index filter |
+| [vector_store.py](../common/vector_store.py) | Writing and managing S3 Vectors: `put_vectors` (chunks of 500), `existing_keys`, `get_geo`, `delete_vectors` |
+| [indexer.py](../indexing/indexer.py), [events.py](../indexing/events.py), [records.py](../indexing/records.py) | `index_prefix` (bulk, resumable, stops before the Lambda timeout) and `sqs_handler`; reading SQS/S3 events; building index records |
+| [geotag.py](../indexing/geotag.py) | Where a photo was taken: the list `SOURCES` (GPS, dataset table, landmark name) |
+| [app.py](../search/app.py), [service.py](../search/service.py) | HTTP side (page, presigned URLs, rounded coordinates); the search policy (place first, threshold, Bedrock) with its parts passed as parameters |
+| [query.py](../search/query.py), [places.py](../search/places.py) | Query into "what" and "where"; "where" into areas (geocoder, then model); `country_groups.json` lists overseas territories |
+| [fallback.py](../search/fallback.py) | Bedrock second opinion (`verify`, photos come through a `load_jpeg` function) |
 
 Verification of the split: the separate text/vision models give exactly the same vectors as the original `CLIPModel` (cosine 1.0). Long queries are truncated to 77 tokens.
 
@@ -243,7 +249,7 @@ Similarity is `1 - distance` (cosine distance returned by S3 Vectors). The check
 
 ### 2.4 Indexing
 
-- **Bulk indexing:** `python3 indexer.py 5/ [--force]` locally, or a Lambda event `{"prefix": "5/", "force": false}`. Already-indexed keys are skipped, so an interrupted run simply continues. The loop stops when less than 60 s remain before the Lambda timeout (`SAFETY_MARGIN_MS`).
+- **Bulk indexing:** `python -m indexing.indexer 5/ [--force]` locally, or a Lambda event `{"prefix": "5/", "force": false}`. Already-indexed keys are skipped, so an interrupted run simply continues. The loop stops when less than 60 s remain before the Lambda timeout (`SAFETY_MARGIN_MS`).
 - **Record format:** key = S3 key, `data.float32` = 512 numbers, metadata = `folder`, `model` (id of the model that made the vector), `indexed_at`. The `model` field matters: after fine-tuning, the vector space changes and old and new vectors must not be mixed.
 - **Speed:** about 116 images per minute locally (0.52 s per image), so 1012 images take about 9 minutes and 10,000 would take about 86 minutes on one thread.
 - **Counts:** `1/` 1023, `2/` 1023, `5/` 1012 and a `test/` prefix of 25 (3083 in total at the time). The bucket now holds 3058 photos in the folders `1/`, `2/`, `5/` (the `test/` prefix is gone; when and how it was removed is not recorded in this report).
@@ -632,3 +638,13 @@ The map of the code, the folders and the data flow is in [CodeMap.md](CodeMap.md
 10. **Set a budget with an action before the first billed resource, and check the unit price before a batch.** An idle "Small" server cost 14.40 USD per day and 8771 Stored requests cost 35 USD; the old budget only sent e-mails. Costs of the first kind come from time, costs of the second from the number of calls and the price class, and both are visible in the price list in minutes.
 11. **Make anything billed by the hour delete itself, and check that it did.** The ECS demo stack removes itself 30 minutes after the last request; the proof was a look at the stack, the load balancers and the tasks after the deletion, not the schedule rule.
 12. **Switch a consumer off, then test its replacement.** Two smoke tests of the new worker passed because the old Lambda consumer was still reading the same queue; only the log of the worker proved who did the work.
+
+## 8. Refactoring, 28-29 December 2026
+
+Done in one branch, one commit per stage, 142 and then 151 unit tests passing, `ruff check` clean, no change of behaviour or of the answer format. Deployed on 29 December (Lambda image, `clip-ecs-base`, `clip-ecs-gateway`); live searches "castle in Japan", "Paris" and "castle in Antarctica" gave the same answers as before.
+
+- **Query:** Bedrock splits it into "what" and "where" (the in/near/around/at rules are the fallback); the place is looked up first, then the photos inside it are ranked by "what"; a known place without photos gives an empty answer; the threshold and Bedrock see only "what".
+- **Structure:** folders `common/`, `search/`, `indexing/`, `demo/`, `docs/`, `infra/`, `gld/` (code shared by `eval/`, `geo/`, `train/`); the repository map is [CodeMap.md](CodeMap.md).
+- **SOLID pass:** the search is cut into stages in `service.py`; an `Area` object replaces the ready filter; images travel as `LoadedImage`; place sources are a list; the search parts are passed as parameters; configuration, logging, model JSON, events and records have their own modules; reading the index is separated from writing it. The status of each review item is in [Review.md](Review.md).
+- **Limit:** both Lambdas use one image, so the code split does not make the search image smaller.
+- **Not verified:** the worker on the new image, the demo through the gateway and indexing on the new code path were not run live after the refactoring.

@@ -40,7 +40,13 @@ python -I -m unittest discover -s tests -v
 | L-10 | Ручная проверка 30 случайных мест на правдоподобие | M | отчёт, раздел 1.7 |
 | L-11 | Фото без нового места сохраняет прежнее; новое место заменяет старое | U | `Records`, `IndexPrefix` |
 | — | Приватность: JPEG для Bedrock не содержит EXIF/GPS | U | `Privacy` |
-| — | Разбор «what in/near/around where» и отбор мест в запросе поиска | U | [test_places.py](../tests/test_places.py) |
+| — | Запрос на «что» и «где»: ответ модели, правила, `locate` | U | [test_query.py](../tests/test_query.py) |
+| — | Области места: геокодер, ответ модели, отбор названий | U | [test_places.py](../tests/test_places.py) |
+| — | Политика поиска: область, порог, Bedrock, пустой ответ для места без фото (части подменяются параметрами) | U | [test_search.py](../tests/test_search.py) |
+| — | `Area` → фильтр S3 Vectors; координаты в ответе индекса точные | U | [test_vector_query.py](../tests/test_vector_query.py) |
+| — | Округление координат до 3 знаков в публичном ответе | U | [test_app.py](../tests/test_app.py) |
+| — | Листинг индекса и бакета постранично, повтор при просроченных учётных данных | U | [test_vector_store.py](../tests/test_vector_store.py) |
+| — | Единая фабрика клиентов boto3, повтор при сбое учётных данных; единственная дверь к Bedrock | U | [test_aws.py](../tests/test_aws.py), [test_bedrock.py](../tests/test_bedrock.py) |
 
 ## Что остаётся на EC2 (не автоматизировано)
 
