@@ -74,6 +74,12 @@ def import_app():
     return app
 
 
+def import_service():
+    _fake_clip_encoder()
+    from search import service
+    return service
+
+
 def sqs_event(*bodies) -> dict:
     """An SQS event whose messages carry S3 notifications: (event_name, key) pairs, one message per body."""
     import json
