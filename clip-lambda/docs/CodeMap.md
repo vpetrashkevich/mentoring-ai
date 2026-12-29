@@ -9,7 +9,7 @@
 1. **Индексация** — каждая фотография превращается в вектор (CLIP) + место съёмки, всё кладётся в S3 Vectors.
 2. **Поиск** — текст превращается в вектор тем же CLIP, берутся ближайшие фотографии. Если уверенности нет, Bedrock (Nova Lite) смотрит на кандидатов сам.
 
-Всё работает на AWS (регион eu-north-1). Данные: подборка Google Landmarks v2 (~3000 фото).
+Всё работает на AWS (регион eu-north-1). Данные: подборка Google Landmarks v2, 5136 фото в папках `1/`–`5/` (на 29 декабря). Место есть у ~97% фото папок 1, 2, 5 и у ~75% папок 3, 4.
 
 ## Папки
 
@@ -23,7 +23,7 @@
 | `gld/` | Общее для скриптов `eval/`, `geo/`, `train/`, `infra/smoke/` | `dataset.py` (разметка GLDv2, ключи фото), `stacks.py` (образ и стеки SageMaker) |
 | `eval/` | Оценка качества поиска | `queries.json`, `labels.json`, `eval.py` (подбор порога), `place_eval.py`, `privacy_check.py` |
 | `train/` | Дообучение CLIP на SageMaker | `entry.py` (внутри задачи), `run_job.py` (запуск), `prepare_data.py`; запуск как модуль: `python -m train.run_job` |
-| `infra/` | CloudFormation и скрипты деплоя | `deploy-lambda.ps1`, `deploy-ecs.ps1`, `deploy-infra.ps1`, `*.yaml` |
+| `infra/` | CloudFormation и скрипты деплоя | `deploy-lambda.ps1` (образ и обе Lambda), `deploy-ecs.ps1` (воркер, gateway, демо), `deploy-infra.ps1` (SageMaker), `ecs-base.yaml`, `ecs-demo.yaml`, `ecs-gateway.yaml`, `*.yaml` |
 | `tests/` | Unit-тесты без AWS и сети | `support.py` (общие подделки), `test_*.py` |
 | `docs/` | Документы | `ReportEn.md` / `ReportRu.md` (история и решения), `TestCases.md`, `Refactoring.md`, `Review.md` |
 
@@ -50,7 +50,8 @@
 ## Путь фотографии при индексации
 
 ```
-S3 (ObjectCreated) → SQS → indexing/worker.py (ECS)  или  Lambda clip-indexer
+S3 (ObjectCreated) → SQS → indexing/worker.py (ECS; сейчас единственный потребитель)
+                           (Lambda clip-indexer с тем же кодом выключена: триггер Disabled)
                            └→ indexer.sqs_handler → index_keys
   image_store.load_images   читает файл, EXIF GPS кладёт в LoadedImage.gps
   clip_encoder.embed_images вектор 512 чисел
@@ -65,6 +66,13 @@ S3 (ObjectCreated) → SQS → indexing/worker.py (ECS)  или  Lambda clip-ind
 ```
 
 Полная индексация папки: `python -m indexing.indexer 5/` (или Lambda с событием `{"prefix": "5/"}`). Повторный запуск безопасен: уже проиндексированное пропускается.
+
+## Текущее состояние (29 декабря 2026)
+
+- Поиск работает на Lambda `clip-lambda-function` (публичный Function URL); индексирует воркер ECS Fargate (0 задач в покое, 0→1 по очереди SQS).
+- ECS: `clip-ecs-base`, `clip-ecs-gateway` постоянно (почти бесплатно), демо `clip-ecs-demo` поднимается по запросу и удаляется через 30 минут простоя.
+- В бакете ML-данных лежат `geo/dataset_places.json` (таблица мест для первых 3058 фото) и `geo/gld_labels.npz` (разметка GLDv2, строится `geo/build_labels.py`).
+- Открытые задачи — в [ReportRu.md](ReportRu.md), раздел 9.
 
 ## Что хранится в индексе (S3 Vectors)
 
@@ -89,7 +97,7 @@ S3 (ObjectCreated) → SQS → indexing/worker.py (ECS)  или  Lambda clip-ind
 ## Как запустить и проверить
 
 ```powershell
-python -I -m unittest discover -s tests -v     # ~150 тестов, 1 секунда, AWS не нужен
+python -I -m unittest discover -s tests -v     # ~160 тестов, 1 секунда, AWS не нужен
 ```
 
 Тесты заменяют модель и AWS подделками из `tests/support.py`; сеть в тестах заблокирована. CI (`ci.yml`) делает то же самое плюс проверку шаблонов и Dockerfile.

@@ -8,6 +8,13 @@ A Russian copy of this report is in [ReportRu.md](ReportRu.md).
 
 The project is a text-to-image search service. A user types a phrase ("a photo of a castle") on a public web page and gets the five most relevant photos. The service runs on AWS Lambda (container image) with the CLIP ViT-B/32 model, searches a vector index in Amazon S3 Vectors, and asks a Bedrock model (Amazon Nova Lite) to double-check the candidates when the index is not confident. Week 3 added experiment tracking (SageMaker + MLflow), a measured confidence threshold, a privacy check, and a first CLIP fine-tuning run.
 
+What was done after week 4 (28-29 December):
+
+- **Search is split into "what" and "where".** Bedrock splits the query ("castle in Japan" -> "castle" + "Japan"); the place filter comes first, then ranking by "what". A place without photos gives an empty answer; the threshold and Bedrock see only "what".
+- **The code was put in order.** One entry point for boto3 and one for Bedrock, the folder structure `common/ search/ indexing/ demo/ gld/`, a SOLID pass (search stages in `service.py`, an `Area` object, `LoadedImage`, place sources as a list, dependencies as parameters). 142 -> 163 unit tests, `ruff` clean, the answer format unchanged (section 8, [CodeMap.md](CodeMap.md), [Review.md](Review.md)).
+- **The index grew to 5136 photos** (folders `3/` and `4/` were added on 22 and 29 December). The new photos have no GPS, so the indexer got two new place sources: the Google Landmarks v2 labels and Bedrock looking at the picture. 97% of the old photos and 74-75% of the new ones have a place; the open items are in section 9.
+- **Deployment.** The Lambda image, the ECS worker and the gateway were updated; live search was checked; the deploy scripts were fixed (`podman` stderr in PowerShell 5.1).
+
 | Week | Goal (original task) | Status |
 |---|---|---|
 | 1 | Basic Lambda endpoint + pre-trained CLIP for zero-shot retrieval | Done. Amazon Location Service was missed at first and added on 21 December as location-aware search (section 1.7) |
@@ -252,7 +259,7 @@ Similarity is `1 - distance` (cosine distance returned by S3 Vectors). The check
 - **Bulk indexing:** `python -m indexing.indexer 5/ [--force]` locally, or a Lambda event `{"prefix": "5/", "force": false}`. Already-indexed keys are skipped, so an interrupted run simply continues. The loop stops when less than 60 s remain before the Lambda timeout (`SAFETY_MARGIN_MS`).
 - **Record format:** key = S3 key, `data.float32` = 512 numbers, metadata = `folder`, `model` (id of the model that made the vector), `indexed_at`. The `model` field matters: after fine-tuning, the vector space changes and old and new vectors must not be mixed.
 - **Speed:** about 116 images per minute locally (0.52 s per image), so 1012 images take about 9 minutes and 10,000 would take about 86 minutes on one thread.
-- **Counts:** `1/` 1023, `2/` 1023, `5/` 1012 and a `test/` prefix of 25 (3083 in total at the time). The bucket now holds 3058 photos in the folders `1/`, `2/`, `5/` (the `test/` prefix is gone; when and how it was removed is not recorded in this report).
+- **Counts:** `1/` 1023, `2/` 1023, `5/` 1012 and a `test/` prefix of 25 (3083 in total at the time). The bucket now holds 3058 photos in the folders `1/`, `2/`, `5/` (the `test/` prefix is gone: it was created and deleted during testing, and its photos were moved to the later prefixes `3/` and `4/`).
 
 ### 2.5 Automatic indexing: S3 -> SQS -> Lambda
 
@@ -286,7 +293,7 @@ Problems and lessons:
 
 ### 2.7 Public web page
 
-Requirement: a page on the internet where the user types a query and sees five images. English only (Russian queries were explicitly out of scope, so the planned Bedrock translation was dropped).
+Requirement: a page on the internet where the user types a query and sees five images.
 
 - Smallest design: one Lambda **Function URL** (auth `NONE`) that returns [index.html](../search/index.html) on GET and the search result on POST. No API Gateway, no S3 website, no CloudFront, no CORS.
 - Images are returned as presigned S3 URLs (valid 900 s), so the image bucket stays private.
@@ -528,15 +535,6 @@ Budget action on `Monthly-100`: at 100 % of actual the policy `BudgetStopPaidSer
 | ECR | 0.10 USD per GB-month | the 2.2 GB image, 3 versions |
 | CloudWatch Logs | 0.54 USD per GB ingested | Lambda logs |
 
-Rough monthly figures from these prices (my calculation, not a measurement):
-
-- Everything on: MLflow 0.60 x 24 h + NAT 0.046 x 24 h + addresses is about 15.6 USD per day, **about 470 USD per month**. This matches the observed 15.63.
-- Everything torn down: ECR about 0.2 USD per month (1.4 GB-months in 22 days), S3 Vectors storage below 0.01 USD for 3058 vectors, Lambda and SQS idle at 0. The service stays almost free.
-- 1000 searches: Lambda about 0.02 USD, plus 0.50 USD at most if every query has a place phrase (one `Geocode` call each; less with the in-memory cache), plus Bedrock for the image check only when no photo reaches the threshold.
-- A new photo with GPS or a landmark hint: one Stored request, **0.004 USD**. 10,000 such photos cost 40 USD, so geocoding at indexing is the biggest cost driver of the application. Photos from the dataset table cost nothing.
-
-Not checked: prices of SQS, Secrets Manager and data transfer; free tiers; the remaining credit balance; whether a Stored request is required for each of my uses under the service terms (I kept it for everything that is saved); Cost Explorer data can be a day late.
-
 **Plan: reducing Location Service cost** (not done; ordered by saving per effort):
 
 1. **Ask once for everything.** Request and keep country, region, locality, place and coordinates in the first call. The indexer already does it; the second pass of step 5 (about 11 USD) came from step 4 keeping too little.
@@ -646,6 +644,24 @@ Done in one branch, one commit per stage, 142 and then 151 unit tests passing, `
 - **Query:** Bedrock splits it into "what" and "where" (the in/near/around/at rules are the fallback); the place is looked up first, then the photos inside it are ranked by "what"; a known place without photos gives an empty answer; the threshold and Bedrock see only "what".
 - **Structure:** folders `common/`, `search/`, `indexing/`, `demo/`, `docs/`, `infra/`, `gld/` (code shared by `eval/`, `geo/`, `train/`); the repository map is [CodeMap.md](CodeMap.md).
 - **SOLID pass:** the search is cut into stages in `service.py`; an `Area` object replaces the ready filter; images travel as `LoadedImage`; place sources are a list; the search parts are passed as parameters; configuration, logging, model JSON, events and records have their own modules; reading the index is separated from writing it. The status of each review item is in [Review.md](Review.md).
-- **Every photo gets a place (29 Dec, code only):** two sources were added at the end of the list in `geotag.SOURCES`: the Google Landmarks v2 labels (`geo/build_labels.py` makes `gld_labels.npz`, 45 MB; all 2078 photos of folders 3 and 4 have a landmark name in it, 2011 distinct) and Bedrock looking at the picture. The estimate for 2078 photos is up to 8 USD of Location Service (0.004 USD per distinct name) plus about 0.2 USD of Bedrock. The AWS side (file upload, a wider read policy, Bedrock for the worker) is not applied until it is approved.
+- **Every photo gets a place (29 Dec):** two sources were added at the end of the list in `geotag.SOURCES`: the Google Landmarks v2 labels (`geo/build_labels.py` makes `gld_labels.npz`, 45 MB; all 2078 photos of folders 3 and 4 have a landmark name in it) and Bedrock looking at the picture. The file was uploaded to the ML data bucket, the read policy was widened to `geo/*`, and the worker got Bedrock. A pilot of 20 photos gave 16 places. The full run: folder 3 - 764 of 1042, folder 4 - 779 of 1036. The first run lost some places to Bedrock `ThrottlingException`; waiting of 3, 6, 12 s was added. The repeat for 535 photos gave only 2 new places: the geocoder does not accept the other names (natural features, settlements, names with brackets). Cost estimate: up to 8.5 USD and up to 2.3 USD more for the repeat; the actual figure will show in Cost Explorer.
 - **Limit:** both Lambdas use one image, so the code split does not make the search image smaller.
-- **Not verified:** the worker on the new image, the demo through the gateway and indexing on the new code path were not run live after the refactoring.
+- **Not verified:** the demo through the gateway was not run live after the refactoring; the accuracy of the places found was checked only by a quick look at a sample; the real geocoding cost is not yet visible in Cost Explorer.
+
+## 9. Tasks for improvement
+
+Ordered by value per effort; anything billed is marked with its price.
+
+1. **Places for the remaining 533 photos of folders 3 and 4.** Parse names with brackets ("Falkenberge (Berlin-Bohnsdorf)" searched as "Falkenberge, Berlin-Bohnsdorf"); for names from the labels, accept lakes, islands and settlements with the same word-match rule. A repeat run up to 2 USD.
+2. **Check the accuracy of the places.** The labels and Bedrock give a place of a different reliability than the Wikidata table. Store the source of the place in the metadata (`place_source`) and check 30 random photos per source by hand (like L-10).
+3. **Cut the geocoding cost** (item 3 in [Refactoring.md](Refactoring.md)): a persistent cache "name -> area" and "coordinates -> place" (S3 or DynamoDB), reuse of the place fields already stored, a check of the `SingleUse` licence.
+4. **Recompute the confidence threshold.** `CONFIDENCE_MIN = 0.27` was chosen on 3058 photos; the index now holds 5136 and `eval/queries.json` and `labels.json` do not include folders 3 and 4.
+5. **Throughput measurement (A.5).** Photos per minute, peak memory and price per 1000 photos for Lambda and the worker; so far it is only known that the worker handled 2062 photos in 18 minutes.
+6. **The demo through the gateway.** Cold start (request, 503, page reload, answer), p50/p95 latency against Lambda, a check of the automatic deletion after the refactoring (about 0.06 USD per session).
+7. **Lambda `clip-indexer`:** either delete it or bring it to parity with the worker (memory above 1.5 GB, `FALLBACK_MODEL_ID`, the `ClipBedrockInvoke` policy); the trigger is off for now.
+8. **Bedrock limits.** During indexing Nova Lite hits its request rate limit; raise the quota or limit the number of simultaneous calls.
+9. **The public search URL has no rate limit (S-6):** a concurrency limit on the Lambda and/or WAF; there is no protection now.
+10. **dm.ai, part B.** Credentials, skills, review, test loop, GitHub Actions; the six findings on PR #4 are not fixed and not posted.
+11. **Cost Explorer.** Compare the real cost of Location Service, Bedrock and the ECS demo with the estimates of this report.
+12. **Repository.** The branch `feat/query-split-where-what` is not pushed; the two Dockerfiles nearly match (R5); two copies of the report are kept (R6); the experiments `geo/offline_check.py` and `eval/per_photo_floor.py` (R9); side effects at import (M4).
+13. **The smoke test of `deploy-lambda.ps1`** fails on the cold start of a new image: add a retry of the request.
