@@ -54,6 +54,15 @@ def list_image_keys(bucket: str, prefix: str = "") -> Iterator[str]:
         options = {"ContinuationToken": page["NextContinuationToken"]}
 
 
+def to_jpeg(pixels: Image.Image) -> bytes:
+    """The picture as it is sent to Bedrock: at most 1024 px, JPEG quality 85, no EXIF (so no GPS leaves the account)."""
+    copy = pixels.copy()
+    copy.thumbnail((1024, 1024))
+    buffer = io.BytesIO()
+    copy.save(buffer, "JPEG", quality=85)
+    return buffer.getvalue()
+
+
 def load_image(bucket: str, key: str) -> LoadedImage:
     obj = _s3.get_object(Bucket=bucket, Key=key)
     image = Image.open(io.BytesIO(obj["Body"].read()))

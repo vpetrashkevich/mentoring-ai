@@ -28,6 +28,8 @@ FALLBACK_MODEL_ID = os.environ.get("FALLBACK_MODEL_ID", "")   # empty = fallback
 FALLBACK_CANDIDATES = int(os.environ.get("FALLBACK_CANDIDATES", "10"))   # photos taken from the index per search; Bedrock sees all of them
 PLACES_REGION = os.environ.get("PLACES_REGION") or os.environ.get("AWS_REGION")   # Amazon Location Service (geo-places)
 DATASET_PLACES = os.environ.get("DATASET_PLACES", "")   # s3://bucket/key of the table built by geo/enrich_index.py; empty = not used
+# s3://bucket/key of the landmark labels built by geo/build_labels.py; by default next to the places table
+DATASET_LABELS = os.environ.get("DATASET_LABELS") or (DATASET_PLACES.rpartition("/")[0] + "/gld_labels.npz" if DATASET_PLACES else "")
 
 QUEUE_URL = os.environ.get("QUEUE_URL", "")   # index queue; only the ECS worker reads it
 

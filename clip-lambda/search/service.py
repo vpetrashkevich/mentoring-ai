@@ -4,7 +4,6 @@
 the photos that reach CONFIDENCE_MIN; if none does, Bedrock looks at the whole sample (fallback.py).
 """
 
-import io
 import logging
 from typing import NamedTuple
 
@@ -24,12 +23,8 @@ class SearchResult(NamedTuple):
 
 
 def load_jpeg(key: str) -> bytes:
-    """The photo as Bedrock gets it: at most 1024 px, JPEG quality 85, no EXIF (so no GPS leaves the account)."""
-    image = image_store.load_image(config.BUCKET_NAME, key).pixels
-    image.thumbnail((1024, 1024))
-    buffer = io.BytesIO()
-    image.save(buffer, "JPEG", quality=85)
-    return buffer.getvalue()
+    """The photo as Bedrock gets it (see image_store.to_jpeg)."""
+    return image_store.to_jpeg(image_store.load_image(config.BUCKET_NAME, key).pixels)
 
 
 def search_in_areas(vector: list[float], candidate_areas, top_k: int, index) -> tuple[list[dict], str, bool, bool]:

@@ -19,7 +19,7 @@
 | `search/` | Lambda поиска | `app.py` (HTTP: вход, ответ, ссылки), `service.py` (политика поиска: место, порог, Bedrock), `query.py` (запрос → «что» и «где»), `places.py` («где» → объекты `Area`; страны с заморскими территориями — `country_groups.json`), `fallback.py` (проверка фото в Bedrock), `index.html` (страница) |
 | `indexing/` | Индексация | `indexer.py` (Lambda и локальный запуск, оркестрация), `events.py` (разбор уведомлений SQS/S3), `records.py` (запись для индекса), `worker.py` (то же из очереди SQS на ECS), `geotag.py` (где снята фотография: список `SOURCES`) |
 | `demo/` | Демо-стенд на ECS | `server.py` (HTTP-обёртка над `app.lambda_handler`), `gateway.py` (Lambda: поднимает и удаляет стенд) |
-| `geo/` | Таблица мест для фото из датасета | `enrich_index.py` (строит), `dataset_places.json` (результат), `wikidata.json` (кэш) |
+| `geo/` | Таблица мест для фото из датасета | `enrich_index.py` (строит), `build_labels.py` (разметка GLDv2 для индексатора), `dataset_places.json` (результат), `wikidata.json` (кэш) |
 | `gld/` | Общее для скриптов `eval/`, `geo/`, `train/`, `infra/smoke/` | `dataset.py` (разметка GLDv2, ключи фото), `stacks.py` (образ и стеки SageMaker) |
 | `eval/` | Оценка качества поиска | `queries.json`, `labels.json`, `eval.py` (подбор порога), `place_eval.py`, `privacy_check.py` |
 | `train/` | Дообучение CLIP на SageMaker | `entry.py` (внутри задачи), `run_job.py` (запуск), `prepare_data.py`; запуск как модуль: `python -m train.run_job` |
@@ -58,6 +58,9 @@ S3 (ObjectCreated) → SQS → indexing/worker.py (ECS)  или  Lambda clip-ind
                               1. GPS из EXIF → reverse geocode
                               2. имя файла = id из датасета → geo/dataset_places.json (в S3)
                               3. метаданные объекта S3 «landmark» → поиск места по названию
+                              4. разметка GLDv2 (`gld_labels.npz`, строится `geo/build_labels.py`):
+                                 id в имени файла → название landmark → поиск места по названию
+                              5. Bedrock смотрит на картинку (без EXIF), называет место → поиск по названию
   vector_store.put_vectors  запись: key, vector, metadata
 ```
 

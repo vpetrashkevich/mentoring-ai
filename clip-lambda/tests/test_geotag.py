@@ -138,6 +138,98 @@ class LocatePhoto(unittest.TestCase):
         self.assertIsNone(geotag.locate_photo("k.jpg", self.plain))
 
 
+def labels_file(photos: dict, names: dict) -> bytes:
+    """A gld_labels.npz as geo/build_labels.py writes it: photo id (hex) -> landmark id, landmark id -> name."""
+    import json
+
+    import numpy as np
+    order = sorted(photos)
+    buffer = io.BytesIO()
+    np.savez_compressed(buffer, ids=np.array([int(i, 16) for i in order], dtype=np.uint64),
+                        landmarks=np.array([photos[i] for i in order], dtype=np.int32),
+                        names=np.frombuffer(json.dumps(names).encode("utf-8"), dtype=np.uint8))
+    return buffer.getvalue()
+
+
+class FromLabels(unittest.TestCase):
+    def setUp(self):
+        raw = labels_file({"0010089264bb0573": 7, "00100b5252453ed9": 8}, {"7": "Kopaonik", "8": "Nagoya Castle"})
+        geotag._labels.cache_clear()
+        self.addCleanup(geotag._labels.cache_clear)
+        for patcher in (mock.patch.object(geotag.config, "DATASET_LABELS", "s3://bucket/geo/gld_labels.npz"),
+                        mock.patch.object(geotag._s3, "get_object", side_effect=lambda **kw: {"Body": io.BytesIO(raw)})):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_name_of_the_landmark_by_the_file_name(self):
+        self.assertEqual(geotag.landmark_of("3/0010089264bb0573.jpg"), "Kopaonik")
+        self.assertEqual(geotag.landmark_of("4/00100B5252453ED9.JPG"), "Nagoya Castle")
+
+    def test_unknown_photo_and_not_a_dataset_id(self):
+        self.assertIsNone(geotag.landmark_of("3/ffffffffffffffff.jpg"))
+        self.assertIsNone(geotag.landmark_of("holiday.jpg"))
+
+    def test_off_when_no_labels_are_configured(self):
+        with mock.patch.object(geotag.config, "DATASET_LABELS", ""):
+            self.assertIsNone(geotag.landmark_of("3/0010089264bb0573.jpg"))
+
+    def test_the_name_is_searched_as_a_place(self):
+        with mock.patch.object(geotag, "by_name", return_value={"place": "Kopaonik"}) as by_name:
+            self.assertEqual(geotag.from_labels("3/0010089264bb0573.jpg", support.loaded_image()), {"place": "Kopaonik"})
+        by_name.assert_called_once_with("Kopaonik")
+
+    def test_unreadable_labels_do_not_stop_the_next_source(self):
+        with mock.patch.object(geotag._s3, "get_object", side_effect=RuntimeError("denied")), \
+                self.assertLogs(geotag.logger, "ERROR"):
+            self.assertIsNone(geotag.from_labels("3/0010089264bb0573.jpg", support.loaded_image()))
+
+    def test_default_location_is_next_to_the_places_table(self):
+        import importlib
+        with mock.patch.dict("os.environ", {"DATASET_PLACES": "s3://b/geo/dataset_places.json", "DATASET_LABELS": ""}):
+            self.assertEqual(importlib.reload(geotag.config).DATASET_LABELS, "s3://b/geo/gld_labels.npz")
+        importlib.reload(geotag.config)
+
+
+class FromPicture(unittest.TestCase):
+    def ask(self, answer=None, error=None):
+        patcher = mock.patch.object(geotag.Bedrock, "converse_sync", return_value=answer, side_effect=error)
+        self.addCleanup(patcher.stop)
+        return patcher.start()
+
+    def setUp(self):
+        patcher = mock.patch.object(geotag.config, "FALLBACK_MODEL_ID", "test-model")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_named_landmark_is_searched_and_the_picture_has_no_gps(self):
+        model = self.ask('{"name": "Nagoya Castle"}')
+        with mock.patch.object(geotag, "by_name", return_value={"place": "Nagoya Castle"}) as by_name:
+            place = geotag.from_picture("k.jpg", support.loaded_image(gps=support.ODAIBA))
+        self.assertEqual(place, {"place": "Nagoya Castle"})
+        by_name.assert_called_once_with("Nagoya Castle")
+        sent = Image.open(io.BytesIO(model.call_args.args[0][1]["image"]["source"]["bytes"]))
+        self.assertFalse(dict(sent.getexif().get_ifd(0x8825)))
+
+    def test_no_answer_means_no_place(self):
+        for answer in ('{"name": null}', "I do not know", '{"name": "ab"}', '{"name": 5}'):
+            with self.subTest(answer=answer):
+                self.ask(answer)
+                with mock.patch.object(geotag, "by_name", side_effect=AssertionError("must not search")):
+                    self.assertIsNone(geotag.from_picture("k.jpg", support.loaded_image()))
+
+    def test_off_when_bedrock_is_off(self):
+        model = self.ask("{}")
+        with mock.patch.object(geotag.config, "FALLBACK_MODEL_ID", ""):
+            self.assertIsNone(geotag.from_picture("k.jpg", support.loaded_image()))
+        model.assert_not_called()
+
+
+class SourceOrder(unittest.TestCase):
+    def test_order_is_gps_dataset_metadata_labels_picture(self):
+        self.assertEqual([s.__name__ for s in geotag.SOURCES],
+                         ["from_gps", "from_dataset", "from_landmark_name", "from_labels", "from_picture"])
+
+
 class ByPosition(unittest.TestCase):
     def reverse(self, address):
         patcher = mock.patch.object(geotag._places, "reverse_geocode", return_value={"ResultItems": [{"Address": address}]})
