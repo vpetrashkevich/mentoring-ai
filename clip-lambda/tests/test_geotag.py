@@ -9,7 +9,6 @@ from PIL import Image
 
 from common import image_store
 from indexing import geotag
-from search import fallback
 
 TABLE = {"photos": {"0010089264bb0573": "7", "00100b5252453ed9": "8"},
          "landmarks": {"7": {"lat": 1.0, "lon": 2.0, "place": "Kopaonik", "country": "RS", "source": "wikidata"},
@@ -185,8 +184,9 @@ class ByName(unittest.TestCase):
 class Privacy(unittest.TestCase):
     def test_jpeg_sent_to_bedrock_has_no_gps(self):
         image = load(support.jpeg_bytes(support.ODAIBA))
-        with mock.patch.object(fallback.image_store, "load_image", return_value=image):
-            sent = Image.open(io.BytesIO(fallback._jpeg("key.jpg")))
+        service = support.import_service()
+        with mock.patch.object(service.image_store, "load_image", return_value=image):
+            sent = Image.open(io.BytesIO(service.load_jpeg("key.jpg")))
         self.assertFalse(dict(sent.getexif().get_ifd(0x8825)))
         self.assertNotIn("exif", sent.info)
 

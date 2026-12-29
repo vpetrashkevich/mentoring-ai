@@ -17,6 +17,7 @@ from pathlib import Path
 
 from common import clip_encoder, config, vector_store
 from search import fallback
+from search.service import load_jpeg
 
 POOL = 10   # same pool size as the labeling page
 
@@ -35,7 +36,7 @@ def main() -> None:
         judge = {}
         started = time.perf_counter()
         try:
-            judge["keep"] = fallback.verify(q["query"], top[: config.FALLBACK_CANDIDATES])
+            judge["keep"] = fallback.verify(q["query"], top[: config.FALLBACK_CANDIDATES], load_jpeg)
         except Exception as exc:   # noqa: BLE001  a failed call is a result too: the app would then return the index results
             judge["error"] = repr(exc)[:200]
         judge["seconds"] = round(time.perf_counter() - started, 2)
