@@ -63,7 +63,7 @@ class Locate(QueryBase):
     def test_bare_name_is_looked_up_with_the_geocoder_only(self):
         with with_geocoder(item("Country", "Vietnam", "VN")), with_model(split("", "Vietnam")) as model:
             what, areas, bare = query.locate("Vietnam")
-            self.assertEqual((what, bare, next(areas)["filter"]), ("Vietnam", True, {"country": {"$in": ["VN"]}}))
+            self.assertEqual((what, bare, next(areas).country), ("Vietnam", True, ("VN",)))
             self.assertEqual(list(areas), [])
         model.assert_called_once()   # the split only: no second call for the place
 
@@ -78,7 +78,7 @@ class Locate(QueryBase):
             what, areas, bare = query.locate("a castle in Japan")
         self.assertEqual((what, bare), ("a castle", False))
         with with_geocoder(item("Country", "Japan", "JP")):
-            self.assertEqual(next(areas)["title"], "Japan")
+            self.assertEqual(next(areas).title, "Japan")
 
     def test_model_failure_falls_back_to_the_rules(self):
         with with_model(error=RuntimeError("boom")):

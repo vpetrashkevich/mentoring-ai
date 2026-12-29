@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from functools import lru_cache
 
 from common import config
+from common.area import Area
 from common.bedrock import Bedrock, json_object
 from search import places
 
@@ -67,7 +68,7 @@ def split_query(query: str) -> tuple[str, str]:
     return _by_rules(query)
 
 
-def locate(query: str) -> tuple[str, Iterator[dict], bool] | None:
+def locate(query: str) -> tuple[str, Iterator[Area], bool] | None:
     """('castle', areas, False) for 'castle in Japan'; (name, areas, True) when the whole query is a place name
     ("Vietnam", "Paris"); None if the query names no place. The query is split at once (one model call);
     the areas are looked up lazily. A bare name is checked with the geocoder only (the split already used the model)."""

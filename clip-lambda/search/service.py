@@ -28,9 +28,9 @@ def search_in_areas(vector: list[float], candidate_areas, top_k: int) -> tuple[l
     located = False
     for candidate in candidate_areas:
         located = True
-        results = vector_store.query(vector, top_k, candidate["filter"])
+        results = vector_store.query(vector, top_k, candidate)
         if results:
-            return results, candidate["title"], candidate["approximate"], True
+            return results, candidate.title, candidate.approximate, True
     return [], "", False, located
 
 

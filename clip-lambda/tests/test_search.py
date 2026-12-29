@@ -5,6 +5,8 @@ from unittest import mock
 
 import support
 
+from common.area import Area
+
 service = support.import_service()
 
 
@@ -12,7 +14,7 @@ def photo(name, similarity):
     return {"image": name, "similarity": similarity, "place": ""}
 
 
-AREA = {"title": "Japan", "filter": {"country": {"$in": ["JP"]}}, "approximate": False}
+AREA = Area("Japan", country=("JP",))
 
 
 class Search(unittest.TestCase):
@@ -65,11 +67,11 @@ class Search(unittest.TestCase):
     def test_area_is_applied_before_the_threshold(self):
         self.locate.return_value = ("a castle", iter([AREA]), False)
         found = service.search("a castle in Japan")
-        self.assertEqual(self.query.call_args.args[2], AREA["filter"])
+        self.assertEqual(self.query.call_args.args[2], AREA)
         self.assertEqual((found.area, found.approximate, len(found.results)), ("Japan", False, 3))
 
     def test_area_without_photos_goes_to_the_next_area_then_to_an_empty_answer(self):
-        second = {**AREA, "title": "Honshu", "approximate": True}
+        second = Area("Honshu", True, country=("JP",))
         self.locate.return_value = ("a castle", iter([AREA, second]), False)
         self.query.side_effect = [[], []]
         found = service.search("a castle in Antarctica")

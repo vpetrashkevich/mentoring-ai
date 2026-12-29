@@ -11,9 +11,11 @@ Photos carry lat, lon, country, region, locality, place (see geotag.py and geo/e
 import logging
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 from functools import lru_cache
 
 from common import aws, config
+from common.area import Area
 from common.bedrock import Bedrock, json_object
 
 logger = logging.getLogger(__name__)
@@ -54,17 +56,11 @@ def _capitalized(where: str) -> bool:
     return re.sub(r"^the\s+", "", where, flags=re.IGNORECASE)[:1].isupper()
 
 
-def box_filter(box) -> dict:
-    west, south, east, north = box
-    return {"$and": [{"lat": {"$gte": south}}, {"lat": {"$lte": north}}, {"lon": {"$gte": west}}, {"lon": {"$lte": east}}]}
-
-
-def _eq(field: str, value: str) -> dict:
-    return {field: {"$eq": value}}
-
-
-def _any(filters: list[dict]) -> dict:
-    return filters[0] if len(filters) == 1 else {"$or": filters}
+def _any_of(title: str, approximate: bool, leaves: list[Area]) -> Area:
+    """One area that is any of the leaves (an area of its own when there is only one)."""
+    if len(leaves) == 1:
+        return replace(leaves[0], title=title, approximate=approximate)
+    return Area(title, approximate, alternatives=tuple(leaves))
 
 
 @lru_cache(maxsize=256)   # a failed call raises and is not cached
@@ -86,7 +82,7 @@ def _geocode(where: str) -> tuple[dict, ...]:
     return tuple(found)
 
 
-def _geocoder_areas(where: str) -> Iterator[dict]:
+def _geocoder_areas(where: str) -> Iterator[Area]:
     found = _geocode(where)
     if not found:
         return
@@ -94,17 +90,17 @@ def _geocoder_areas(where: str) -> Iterator[dict]:
     if kind == "Country":
         code = found[0]["country"]
         if code:
-            yield {"title": title, "filter": {"country": {"$in": GROUPS.get(code, [code])}}, "approximate": False, "final": True}
+            yield Area(title, country=tuple(GROUPS.get(code, [code])), final=True)
         return
     field = {"Region": "region", "Locality": "locality"}.get(kind)
-    named = [{"$and": [_eq("country", p["country"]), _eq(field, p[field])]} for p in found if field and p["country"] and p[field]]
+    named = [Area("", country=p["country"], **{field: p[field]}) for p in found if field and p["country"] and p[field]]
     if named:
-        yield {"title": title, "filter": _any(named), "approximate": False}
+        yield _any_of(title, False, named)
     # shortcut: a box crossing the 180th meridian (west > east) is skipped; a region there stays unlimited
-    boxed = [{"$and": [_eq("country", p["country"]), box_filter(p["box"])]}
+    boxed = [Area("", country=p["country"], box=p["box"])
              for p in found if p["country"] and len(p["box"]) == 4 and p["box"][0] <= p["box"][2]]
     if boxed:
-        yield {"title": title, "filter": _any(boxed), "approximate": False}
+        yield _any_of(title, False, boxed)
 
 
 def parse_places(text: str) -> list[dict]:
@@ -132,26 +128,23 @@ def _ask_model(where: str) -> tuple[dict, ...]:
     return tuple(parse_places(reply))
 
 
-def _model_areas(where: str) -> Iterator[dict]:
+def _model_areas(where: str) -> Iterator[Area]:
     """Only for names written with a capital letter ("the Alps", "Disneyland"): ordinary words like "winter" are not asked."""
     if not config.FALLBACK_MODEL_ID or len(where) > 80 or not _capitalized(where):
         return
-    entries = _ask_model(where)
-    clauses = []
-    for entry in entries:
-        codes = {"country": {"$in": entry["countries"]}}
-        clauses.append({"$and": [codes, box_filter(entry["box"])]} if entry["box"] else codes)
-    if clauses:
-        yield {"title": where, "filter": _any(clauses), "approximate": True}
+    leaves = [Area("", country=tuple(entry["countries"]), box=tuple(entry["box"]) if entry["box"] else None)
+              for entry in _ask_model(where)]
+    if leaves:
+        yield _any_of(where, True, leaves)
 
 
-def areas(where: str, use_model: bool = True) -> Iterator[dict]:
-    """Areas for a place name, most exact first; each is {"title", "filter", "approximate"}. A Location Service or
+def areas(where: str, use_model: bool = True) -> Iterator[Area]:
+    """Areas for a place name, most exact first. A Location Service or
     Bedrock failure is logged and skipped: the search must still work without them."""
     try:
         for area in _geocoder_areas(where):
             yield area
-            if area.get("final"):
+            if area.final:
                 return   # a country with no photo is an answer: asking a model would not add photos
     except Exception:
         logger.exception("Place lookup failed for %r", where)

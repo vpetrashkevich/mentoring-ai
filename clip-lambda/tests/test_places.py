@@ -6,6 +6,7 @@ from unittest import mock
 
 import support  # noqa: F401  (must come first: environment, network block)
 
+from common.area import Area
 from search import places
 
 
@@ -47,19 +48,18 @@ class GeocoderAreas(Base):
     def test_country_filters_by_code_without_a_box(self):
         with with_geocoder(item("Country", "Cambodia", "KH")):
             [area] = list(places.areas("Cambodia"))
-        self.assertEqual(area["filter"], {"country": {"$in": ["KH"]}})
-        self.assertFalse(area["approximate"])
+        self.assertEqual(area, Area("Cambodia", country=("KH",), final=True))
 
     def test_country_includes_its_overseas_territories(self):
         with with_geocoder(item("Country", "France", "FR")):
             [area] = list(places.areas("France"))
-        self.assertIn("RE", area["filter"]["country"]["$in"])
-        self.assertIn("GF", area["filter"]["country"]["$in"])
+        self.assertIn("RE", area.country)
+        self.assertIn("GF", area.country)
 
     def test_territory_itself_is_not_widened(self):
         with with_geocoder(item("Country", "Hong Kong SAR", "HK")):
             [area] = list(places.areas("Hong Kong"))
-        self.assertEqual(area["filter"], {"country": {"$in": ["HK"]}})
+        self.assertEqual(area.country, ("HK",))
 
     def test_country_without_photos_does_not_ask_the_model(self):
         with with_geocoder(item("Country", "Cambodia", "KH")), with_model("{}") as model:
@@ -69,20 +69,19 @@ class GeocoderAreas(Base):
     def test_city_tries_names_then_country_and_box(self):
         with with_geocoder(item("Locality", "Paris", "FR", "Ile-de-France", "Paris", view=(2.2, 48.8, 2.5, 48.9))):
             names, box = list(places.areas("Paris"))[:2]
-        self.assertEqual(names["filter"], {"$and": [{"country": {"$eq": "FR"}}, {"locality": {"$eq": "Paris"}}]})
-        self.assertEqual(box["filter"]["$and"][0], {"country": {"$eq": "FR"}})
-        self.assertIn({"lat": {"$gte": 48.8}}, box["filter"]["$and"][1]["$and"])
+        self.assertEqual(names, Area("Paris", country="FR", locality="Paris"))
+        self.assertEqual(box, Area("Paris", country="FR", box=(2.2, 48.8, 2.5, 48.9)))
 
     def test_region_filters_by_region_name(self):
         with with_geocoder(item("Region", "Bavaria", "DE", "Bavaria")):
             names = next(places.areas("Bavaria"))
-        self.assertEqual(names["filter"], {"$and": [{"country": {"$eq": "DE"}}, {"region": {"$eq": "Bavaria"}}]})
+        self.assertEqual(names, Area("Bavaria", country="DE", region="Bavaria"))
 
     def test_same_name_in_several_countries_is_an_or(self):   # "Springfield": all of them, none guessed
         with with_geocoder(item("Locality", "Springfield", "US", "Illinois", "Springfield"),
                            item("Locality", "Springfield", "AU", "Queensland", "Springfield")):
             names = next(places.areas("Springfield"))
-        self.assertEqual([c["$and"][0]["country"]["$eq"] for c in names["filter"]["$or"]], ["US", "AU"])
+        self.assertEqual([(a.country, a.locality) for a in names.alternatives], [("US", "Springfield"), ("AU", "Springfield")])
 
     def test_box_crossing_the_antimeridian_is_skipped(self):
         with with_geocoder(item("Region", "Chukotka", "RU", "", view=(160.0, 62.0, -170.0, 70.0))):
@@ -99,8 +98,8 @@ class ModelAreas(Base):
     def test_non_administrative_name_goes_to_the_model(self):
         with with_geocoder(item("District", "Alps, Milford", "US")), with_model(self.ALPS) as model:
             [area] = list(places.areas("the Alps"))
-        self.assertTrue(area["approximate"])
-        self.assertEqual(area["filter"]["$and"][0], {"country": {"$in": ["FR", "CH", "IT", "AT", "DE", "SI", "LI"]}})
+        self.assertTrue(area.approximate)
+        self.assertEqual((area.country, area.box), (("FR", "CH", "IT", "AT", "DE", "SI", "LI"), (5.9, 43.5, 16.5, 48.0)))
         self.assertIn("the Alps", model.call_args.args[0])
 
     def test_town_with_no_photos_falls_back_to_the_model(self):   # "Scandinavia" is also a town in Wisconsin
@@ -108,14 +107,14 @@ class ModelAreas(Base):
         with with_geocoder(item("Locality", "Scandinavia", "US", "Wisconsin", "Scandinavia")), with_model(scandinavia):
             *geocoder, last = list(places.areas("Scandinavia"))
         self.assertEqual(len(geocoder), 2)
-        self.assertEqual(last["filter"], {"country": {"$in": ["NO", "SE", "DK"]}})
+        self.assertEqual(last, Area("Scandinavia", True, country=("NO", "SE", "DK")))
 
     def test_several_places_make_an_or(self):
         parks = json.dumps({"places": [{"countries": ["US"], "box": [-118.0, 33.7, -117.8, 33.9]},
                                        {"countries": ["FR"], "box": [2.7, 48.8, 2.9, 48.9]}]})
         with with_geocoder(), with_model(parks):
             [area] = list(places.areas("Disneyland"))
-        self.assertEqual(len(area["filter"]["$or"]), 2)
+        self.assertEqual(len(area.alternatives), 2)
 
     def test_lowercase_ordinary_word_is_never_sent_to_the_model(self):
         with with_geocoder(), with_model('{"places": []}') as model:
@@ -134,7 +133,7 @@ class ModelAreas(Base):
     def test_geocoder_failure_still_asks_the_model(self):
         with mock.patch.object(places._client, "geocode", side_effect=RuntimeError("boom")), with_model(self.ALPS):
             [area] = list(places.areas("the Alps"))
-        self.assertTrue(area["approximate"])
+        self.assertTrue(area.approximate)
 
     def test_answer_is_cached(self):
         with with_geocoder(), with_model(self.ALPS) as model:
