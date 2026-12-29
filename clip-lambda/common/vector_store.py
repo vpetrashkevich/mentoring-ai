@@ -69,8 +69,8 @@ def _result(vector: dict) -> dict:
     result = {"image": vector["key"], "similarity": 1 - vector["distance"], "place": metadata.get("place", "")}
     if metadata.get("country"):
         result["country"] = metadata["country"]
-    if "lat" in metadata and "lon" in metadata:   # rounded to 3 decimals (about 100 m): the URL is public
-        result["lat"], result["lon"] = round(metadata["lat"], 3), round(metadata["lon"], 3)
+    if "lat" in metadata and "lon" in metadata:   # exact here; search/app.py rounds them before they leave the service
+        result["lat"], result["lon"] = metadata["lat"], metadata["lon"]
     return result
 
 
@@ -88,7 +88,7 @@ def get_geo(keys: list[str]) -> dict[str, dict]:
         for vector in response["vectors"]:
             metadata = vector.get("metadata", {})
             if "lat" in metadata:
-                found[vector["key"]] = {k: metadata[k] for k in ("lat", "lon", "country", "region", "locality", "place") if k in metadata}
+                found[vector["key"]] = {k: metadata[k] for k in config.PLACE_FIELDS if k in metadata}
     return found
 
 

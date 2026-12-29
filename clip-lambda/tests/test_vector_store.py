@@ -16,11 +16,11 @@ def query(vectors):
 
 
 class Query(unittest.TestCase):
-    def test_place_and_rounded_coordinates(self):
+    def test_place_and_exact_coordinates(self):   # rounding for the public answer is done in app.lambda_handler
         [result] = query([{"key": "a.jpg", "distance": 0.25,
                            "metadata": {"place": "Paris, France", "lat": 48.858222, "lon": 2.2945}}])
         self.assertEqual(result, {"image": "a.jpg", "similarity": 0.75, "place": "Paris, France",
-                                  "lat": 48.858, "lon": 2.295})
+                                  "lat": 48.858222, "lon": 2.2945})
 
     def test_country_is_returned_and_the_area_filter_is_passed_on(self):
         flt = {"country": {"$in": ["KH"]}}

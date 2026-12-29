@@ -80,6 +80,12 @@ def import_service():
     return service
 
 
+def loaded_image(gps: dict | None = None, s3_metadata: dict | None = None):
+    """A LoadedImage of a small red picture, as image_store.load_image returns it."""
+    from common.image_store import LoadedImage
+    return LoadedImage(Image.new("RGB", (64, 48), "red"), gps or {}, s3_metadata or {})
+
+
 def sqs_event(*bodies) -> dict:
     """An SQS event whose messages carry S3 notifications: (event_name, key) pairs, one message per body."""
     import json

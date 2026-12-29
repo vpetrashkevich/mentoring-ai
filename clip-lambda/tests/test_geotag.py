@@ -16,7 +16,7 @@ TABLE = {"photos": {"0010089264bb0573": "7", "00100b5252453ed9": "8"},
                        "8": None}}
 
 
-def load(data: bytes, metadata: dict | None = None) -> Image.Image:
+def load(data: bytes, metadata: dict | None = None) -> image_store.LoadedImage:
     with mock.patch.object(image_store._s3, "get_object", return_value=support.s3_object(data, metadata)):
         return image_store.load_image("bucket", "key.jpg")
 
@@ -44,17 +44,17 @@ class PositionFromGps(unittest.TestCase):
 class LoadImage(unittest.TestCase):
     def test_keeps_gps_metadata_and_rgb(self):
         image = load(support.jpeg_bytes(support.ODAIBA), {"landmark": "Nagoya Castle"})
-        self.assertEqual(image.mode, "RGB")
-        self.assertEqual(image.info["s3_metadata"], {"landmark": "Nagoya Castle"})
-        self.assertIsNotNone(geotag.position_from_gps(image.info["exif_gps"]))
+        self.assertEqual(image.pixels.mode, "RGB")
+        self.assertEqual(image.s3_metadata, {"landmark": "Nagoya Castle"})
+        self.assertIsNotNone(geotag.position_from_gps(image.gps))
 
     def test_photo_without_gps(self):
-        self.assertEqual(load(support.jpeg_bytes()).info["exif_gps"], {})
+        self.assertEqual(load(support.jpeg_bytes()).gps, {})
 
     def test_damaged_exif_keeps_the_photo(self):   # IX-4 (EXIF part)
         with mock.patch.object(Image.Image, "getexif", side_effect=ValueError("bad exif")):
             image = load(support.jpeg_bytes(support.ODAIBA))
-        self.assertEqual(image.info["exif_gps"], {})
+        self.assertEqual(image.gps, {})
 
 
 class ByDataset(unittest.TestCase):

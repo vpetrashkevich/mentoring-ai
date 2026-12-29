@@ -15,6 +15,7 @@ from functools import lru_cache
 from pathlib import PurePosixPath
 
 from common import aws, config
+from common.image_store import LoadedImage
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +74,7 @@ def by_dataset(key: str) -> dict | None:
         return None
     table = _dataset_table()
     place = table["landmarks"].get(table["photos"].get(PurePosixPath(key).stem))
-    return {field: place[field] for field in ("lat", "lon", "place", "country", "region", "locality") if field in place} if place else None
+    return {field: place[field] for field in config.PLACE_FIELDS if field in place} if place else None
 
 
 def _degrees(dms) -> float:
@@ -92,20 +93,36 @@ def position_from_gps(gps: dict) -> tuple[float, float] | None:
     return (lat, lon) if abs(lat) <= 90 and abs(lon) <= 180 and (lat, lon) != (0, 0) else None
 
 
-def locate_photo(key: str, image) -> dict | None:
-    """Place of a photo opened by image_store.load_image, from the first source that knows it (see the top of this file).
-    A failure of Location Service or of the table gives None: indexing must not stop because of it."""
+def from_gps(key: str, loaded: LoadedImage) -> dict | None:
+    """The photo's own GPS. A valid fix always gives a place (maybe with an empty name), so weaker sources never override it."""
+    position = position_from_gps(loaded.gps)
+    return by_position(*position) if position else None
+
+
+def from_dataset(key: str, loaded: LoadedImage) -> dict | None:
     try:
-        position = position_from_gps(image.info.get("exif_gps") or {})
-        if position:
-            return by_position(*position)
-        try:
-            if place := by_dataset(key):
+        return by_dataset(key)
+    except Exception:   # an unreadable table must not hide an explicit landmark name (the GPS source does not fall through: it is more trusted)
+        logger.exception("Dataset table lookup failed, trying the landmark name")
+        return None
+
+
+def from_landmark_name(key: str, loaded: LoadedImage) -> dict | None:
+    name = loaded.s3_metadata.get("landmark")
+    return by_name(name) if name else None
+
+
+SOURCES = [from_gps, from_dataset, from_landmark_name]   # most trusted first
+
+
+def locate_photo(key: str, loaded: LoadedImage) -> dict | None:
+    """Place of a photo opened by image_store.load_image, from the first source that knows it (see the top of this file).
+    A failure of Location Service gives None: indexing must not stop because of it."""
+    try:
+        for source in SOURCES:
+            if place := source(key, loaded):
                 return place
-        except Exception:   # an unreadable table must not hide an explicit landmark name (the GPS source above does not fall through: it is more trusted)
-            logger.exception("Dataset table lookup failed, trying the landmark name")
-        name = (image.info.get("s3_metadata") or {}).get("landmark")
-        return by_name(name) if name else None
+        return None
     except Exception:
         logger.exception("Place lookup failed, indexing the photo without a place")
         return None

@@ -4,6 +4,7 @@ import io
 import logging
 import warnings
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 from botocore.exceptions import ClientError
 from PIL import Image, UnidentifiedImageError
@@ -16,7 +17,14 @@ _s3 = aws.client("s3", max_attempts=10)
 logger = logging.getLogger(__name__)
 
 
-def load_images(bucket: str, keys) -> tuple[list[str], list[Image.Image]]:
+@dataclass
+class LoadedImage:
+    pixels: Image.Image   # RGB, what the encoder and Bedrock get
+    gps: dict             # the EXIF GPS block (empty if there is none); pixels carry no EXIF
+    s3_metadata: dict     # the S3 object's user metadata, e.g. {"landmark": "Nagoya Castle"}
+
+
+def load_images(bucket: str, keys) -> tuple[list[str], list[LoadedImage]]:
     loaded_keys, images = [], []
     for key in keys:
         try:
@@ -46,15 +54,11 @@ def list_image_keys(bucket: str, prefix: str = "") -> Iterator[str]:
         options = {"ContinuationToken": page["NextContinuationToken"]}
 
 
-def load_image(bucket: str, key: str) -> Image.Image:
+def load_image(bucket: str, key: str) -> LoadedImage:
     obj = _s3.get_object(Bucket=bucket, Key=key)
     image = Image.open(io.BytesIO(obj["Body"].read()))
     try:
         gps = dict(image.getexif().get_ifd(0x8825))   # EXIF GPS block
     except Exception:   # noqa: BLE001  shortcut: a damaged EXIF block of any kind only costs the photo its place
         gps = {}
-    rgb = image.convert("RGB")
-    # Kept on the image for geotag.locate_photo (pixels are converted, EXIF is not carried over)
-    rgb.info["exif_gps"] = gps
-    rgb.info["s3_metadata"] = obj.get("Metadata", {})
-    return rgb
+    return LoadedImage(image.convert("RGB"), gps, obj.get("Metadata", {}))

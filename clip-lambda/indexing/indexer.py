@@ -37,9 +37,9 @@ def lambda_handler(event: dict, context: Any) -> dict:
 
 def index_batch(keys: tuple[str, ...]) -> tuple[int, int]:
     """Load the images, embed them and write the records of one batch. Return (indexed, invalid)."""
-    loaded_keys, images = image_store.load_images(config.BUCKET_NAME, keys)
-    vectors = clip_encoder.embed_images(images)
-    vector_store.put_vectors(build_records(loaded_keys, images, vectors))
+    loaded_keys, loaded = image_store.load_images(config.BUCKET_NAME, keys)
+    vectors = clip_encoder.embed_images([item.pixels for item in loaded])
+    vector_store.put_vectors(build_records(loaded_keys, loaded, vectors))
     return len(loaded_keys), len(keys) - len(loaded_keys)
 
 
@@ -105,10 +105,10 @@ def index_prefix(prefix: str, force: bool, time_left_ms: Callable[[], float]) ->
             "invalid": invalid, "remaining": remaining, "done": remaining == 0}
 
 
-def build_records(keys: list[str], images: list, vectors: list[list[float]]) -> list[dict]:
+def build_records(keys: list[str], loaded: list[image_store.LoadedImage], vectors: list[list[float]]) -> list[dict]:
     """Records for a batch, each with the photo's place (lat, lon, country, place) when it can be found.
     A photo without a new place keeps the one already in the index: writing a record replaces the old one."""
-    places = [geotag.locate_photo(key, image) for key, image in zip(keys, images)]
+    places = [geotag.locate_photo(key, item) for key, item in zip(keys, loaded)]
     kept = vector_store.get_geo([key for key, place in zip(keys, places) if not place])
     return [to_record(key, vector, place or kept.get(key)) for key, vector, place in zip(keys, vectors, places)]
 

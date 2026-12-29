@@ -33,6 +33,7 @@ DATASET_PLACES = os.environ.get("DATASET_PLACES", "")   # s3://bucket/key of the
 QUEUE_URL = os.environ.get("QUEUE_URL", "")   # index queue; only the ECS worker reads it
 
 MAX_VECTORS_PER_CALL = 500
+PLACE_FIELDS = ("lat", "lon", "country", "region", "locality", "place")   # what the index stores about where a photo was taken
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif")
 
 

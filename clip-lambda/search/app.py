@@ -40,6 +40,8 @@ def lambda_handler(event: dict, context: Any) -> dict:
 
     for result in found.results:
         result["url"] = presign(result["image"])
+        if "lat" in result:   # rounded to 3 decimals (about 100 m): the URL is public
+            result["lat"], result["lon"] = round(result["lat"], 3), round(result["lon"], 3)
     logger.info("query=%r source=%s area=%r results=%s", query, found.source, found.area, [r["image"] for r in found.results])
     return response(200, {"query": query, "results": found.results, "source": found.source, "area": found.area,
                           "approximate": found.approximate, "low_confidence": not found.confident})

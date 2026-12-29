@@ -27,7 +27,7 @@ def parse(text: str, candidates: list[dict]) -> list[str]:
 
 
 def _jpeg(key: str) -> bytes:
-    image = image_store.load_image(config.BUCKET_NAME, key)
+    image = image_store.load_image(config.BUCKET_NAME, key).pixels
     image.thumbnail((1024, 1024))
     buffer = io.BytesIO()
     image.save(buffer, "JPEG", quality=85)

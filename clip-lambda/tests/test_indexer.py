@@ -170,7 +170,7 @@ class FakeStore:
     def install(self, test):
         for target, name, fn in (
                 (indexer.image_store, "list_image_keys", lambda bucket, prefix: iter(self.keys)),
-                (indexer.image_store, "load_images", lambda bucket, keys: (list(keys), [object()] * len(keys))),
+                (indexer.image_store, "load_images", lambda bucket, keys: (list(keys), [support.loaded_image()] * len(keys))),
                 (indexer.vector_store, "existing_keys", lambda: set(self.vectors)),
                 (indexer.vector_store, "put_vectors", self.put),
                 (indexer.vector_store, "get_geo", lambda keys: {k: self.places[k] for k in keys if k in self.places}),
@@ -222,7 +222,7 @@ class IndexPrefix(unittest.TestCase):
 
     def test_invalid_images_are_counted_and_not_retried_forever(self):
         with mock.patch.object(indexer.image_store, "load_images",
-                               side_effect=lambda bucket, keys: (list(keys)[:-1], [object()] * (len(keys) - 1))):
+                               side_effect=lambda bucket, keys: (list(keys)[:-1], [support.loaded_image()] * (len(keys) - 1))):
             result = self.run_prefix()
         self.assertEqual(result["indexed"] + result["invalid"], 150)
         self.assertEqual(result["remaining"], 0)

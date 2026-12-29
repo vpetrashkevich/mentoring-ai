@@ -161,7 +161,7 @@ def write_index(table: dict) -> int:
         landmark = table["photos"].get(Path(row["key"]).stem)
         if landmark and table["landmarks"].get(landmark):
             place_of_key[row["key"]] = {k: v for k, v in table["landmarks"][landmark].items()
-                                        if k in ("lat", "lon", "place", "country", "region", "locality") and v != ""}
+                                        if k in config.PLACE_FIELDS and v != ""}
     written = 0
     for chunk in batched(place_of_key, 100):
         records = vector_store.get_records(list(chunk))
