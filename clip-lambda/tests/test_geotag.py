@@ -5,6 +5,7 @@ import unittest
 from unittest import mock
 
 import support
+from botocore.exceptions import ClientError
 from PIL import Image
 
 from common import image_store
@@ -216,6 +217,25 @@ class FromPicture(unittest.TestCase):
                 self.ask(answer)
                 with mock.patch.object(geotag, "by_name", side_effect=AssertionError("must not search")):
                     self.assertIsNone(geotag.from_picture("k.jpg", support.loaded_image()))
+
+    def test_throttling_is_waited_out_and_then_asked_again(self):
+        throttled = ClientError({"Error": {"Code": "ThrottlingException", "Message": "x"}}, "Converse")
+        model = self.ask(error=[throttled, throttled, '{"name": "Nagoya Castle"}'])
+        with mock.patch.object(geotag.time, "sleep") as sleep, mock.patch.object(geotag, "by_name", return_value={"place": "N"}):
+            self.assertEqual(geotag.from_picture("k.jpg", support.loaded_image()), {"place": "N"})
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [3, 6])
+        self.assertEqual(model.call_count, 3)
+
+    def test_throttling_that_never_stops_gives_up_and_other_errors_are_not_retried(self):
+        throttled = ClientError({"Error": {"Code": "ThrottlingException", "Message": "x"}}, "Converse")
+        model = self.ask(error=throttled)
+        with mock.patch.object(geotag.time, "sleep"), self.assertRaises(ClientError):
+            geotag.from_picture("k.jpg", support.loaded_image())
+        self.assertEqual(model.call_count, 4)
+        model = self.ask(error=ClientError({"Error": {"Code": "AccessDeniedException", "Message": "x"}}, "Converse"))
+        with mock.patch.object(geotag.time, "sleep") as sleep, self.assertRaises(ClientError):
+            geotag.from_picture("k.jpg", support.loaded_image())
+        sleep.assert_not_called()
 
     def test_off_when_bedrock_is_off(self):
         model = self.ask("{}")

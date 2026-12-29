@@ -14,11 +14,13 @@ import io
 import json
 import logging
 import re
+import time
 import unicodedata
 from functools import lru_cache
 from pathlib import PurePosixPath
 
 import numpy as np
+from botocore.exceptions import ClientError
 
 from common import aws, config, image_store
 from common.bedrock import Bedrock
@@ -155,13 +157,26 @@ _LOOK = ('Name the landmark or the place shown in this photo, as precisely as yo
          'Answer with JSON only: {"name": "Nagoya Castle"}')
 
 
+def _ask_with_patience(content: list[dict]) -> str:
+    """Indexing a batch asks Bedrock for many photos in a row and meets its rate limit: wait and ask again (3, 6, 12 s)."""
+    for wait in (3, 6, 12, None):
+        try:
+            return Bedrock().converse_sync(content, max_tokens=60, temperature=0)
+        except ClientError as error:
+            if wait is None or error.response.get("Error", {}).get("Code") != "ThrottlingException":
+                raise
+            logger.warning("Bedrock is throttling, waiting %d s", wait)
+            time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
 def from_picture(key: str, loaded: LoadedImage) -> dict | None:
     """Last resort: Bedrock names what the picture shows, the geocoder places the name. Off when Bedrock is off."""
     if not config.FALLBACK_MODEL_ID:
         return None
     content = [{"text": _LOOK}, {"image": {"format": "jpeg", "source": {"bytes": image_store.to_jpeg(loaded.pixels)}}}]
     try:
-        name = json_object(Bedrock().converse_sync(content, max_tokens=60, temperature=0)).get("name")
+        name = json_object(_ask_with_patience(content)).get("name")
     except ValueError:   # an answer that is not JSON is no answer
         return None
     return by_name(name.strip()) if isinstance(name, str) and 3 <= len(name.strip()) <= 100 else None
