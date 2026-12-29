@@ -62,13 +62,34 @@
 | M9 | Сделано (этап 1) |
 | R1 | Сделано: `json_object` в `common/bedrock.py` |
 | R2 | Сделано: `indexer.index_batch` |
-| R3 | Сделано: `config.setup_logging` |
+| R3 | Сделано: `runtime.setup_logging` (раньше `config.setup_logging`) |
 | R4 | Сделано: `build_queries` берёт ключи из `image_store.list_image_keys` |
 | R5 | Не делалось по решению: два Dockerfile остаются |
 | R6 | Не делалось: ждёт решения, какой язык оставить |
 | R7 | Сделано (этап 1): файлы `eval/place_*.txt` удалены |
 | R8 | Сделано (этап 1): `tests/ml_flow_tests.py` удалён |
 | R9 | Не делалось: `geo/offline_check.py` и `eval/per_photo_floor.py` остаются |
+
+## SOLID (29 декабря 2026)
+
+Работа шла по плану из 15 пунктов, шесть коммитов `solid A` ... `solid F`. Тесты: 142 до, 151 после.
+
+| Пункт | Статус |
+|---|---|
+| 1–3 | Сделано (A): `search/service.py` с `search_in_areas`, `apply_threshold`, `verify_with_bedrock`, `search`; `app.py` только HTTP; `service.py` ничего не берёт из `app.py` |
+| 4 | Сделано (B): `existing_keys` и `list_image_keys` листают вручную, повтор при сбое учётных данных покрыт тестами; оговорка в докстринге `aws.py` заменена правилом «не брать пагинаторы» |
+| 5 | Сделано (C) иначе: `Area` получила поле `alternatives` (имя из нескольких мест, «Springfield» — это ИЛИ), а `country` — строка (ровно эта страна, `$eq`) или кортеж (любая из них, `$in`); так итоговые фильтры не изменились |
+| 6 | Сделано (D): `LoadedImage(pixels, gps, s3_metadata)` |
+| 7 | Сделано (D): `geotag.SOURCES = [from_gps, from_dataset, from_landmark_name]`; сбой таблицы не мешает имени, сбой GPS-источника даёт `None` |
+| 8 | Сделано (D): `config.PLACE_FIELDS`; округление координат в `app.lambda_handler`, `vector_store._result` отдаёт точные |
+| 9 | Сделано (E): `search(query, *, index, encoder, judge, locate)`; тесты передают подделки |
+| 10 | Сделано (E): `fallback.verify(query, candidates, load_jpeg)`; `load_jpeg` в `service.py` |
+| 11 | Сделано (F): `common/runtime.py`, `common/model_json.py` |
+| 12 | Сделано (F): `search/country_groups.json` (положен в `search/`: Dockerfile копирует эту папку целиком) |
+| 13 | Сделано (F): `model_id` в `converse`, `converse_sync`, `ask_text` |
+| 14 | Сделано (F): `indexing/events.py`, `indexing/records.py` |
+| 15 | Сделано (F): `aws.py` был 116 строк, вынесен `common/credentials.py` |
+| vector_store | Сделано (F): `common/vector_query.py` (чтение) и `vector_store.py` (запись). Dockerfile не менялся: обе Lambda используют один образ |
 
 ## Рекомендуемый порядок
 

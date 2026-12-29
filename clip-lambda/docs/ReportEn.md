@@ -105,7 +105,7 @@ Check of the metadata filter: a query with a bounding box of Japan returned 30 o
 
 1. A pattern `<what> in|near|around <where>` splits the query: "a castle in Japan" -> "a castle" + "Japan".
 2. Only the `<where>` part goes to `Geocode` (the whole query would turn "castle" into a US town). The answer is accepted when the match score is at least 0.95 and the type is `Country` or `Region` (any letter case), or `Locality` or `SubRegion` if the user wrote the name with a capital letter. This keeps "a bridge in winter" from becoming a search in the town of Winter, Wisconsin.
-3. The box comes from `MapView`. `vector_store.query(..., box)` turns it into a metadata filter on `lat` and `lon` (`$gte` / `$lte` inside `$and`), so S3 Vectors does the filtering. Only the "what" part is embedded.
+3. The box comes from `MapView`. `vector_query.query(..., area)` turns it into a metadata filter on `lat` and `lon` (`$gte` / `$lte` inside `$and`), so S3 Vectors does the filtering. Only the "what" part is embedded.
 4. If nothing is found inside the area, the search falls back to the plain query. If Location Service fails, the search works without it (`locate` returns nothing and logs the error). Lookups are cached in memory.
 5. The response has a new field `area`, every result has `place` and, when the photo has one, `lat` and `lon` rounded to 3 decimals (added later); [index.html](../search/index.html) shows the place and the coordinates ("35.063, 134.005") under each photo and "Limited to photos located in <area>." in the status line.
 
@@ -315,7 +315,7 @@ Idea: the index returns top-K by CLIP similarity, but for an out-of-domain or we
 
 - Removed dead code (`rank_images`, helper functions, commented blocks, unused imports).
 - Moved search logic into `search(query)`, URL signing into `presign(key)`, and response building into `response()`; `parse_query` handles all event shapes.
-- `config.require` also checks `VECTOR_BUCKET`, so a missing variable fails at cold start, not on the first request.
+- `runtime.require` also checks `VECTOR_BUCKET`, so a missing variable fails at cold start, not on the first request.
 - The log line is one record per request (`query`, `source`, result keys) and never contains presigned URLs, which carry a token.
 - Two commits exist: `0bab40e week1-5` (14 December) and `6d58d70 week2-done` (15 December). Week 3 work is **not committed yet**.
 

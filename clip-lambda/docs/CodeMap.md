@@ -15,9 +15,9 @@
 
 | Папка | Роль | Главные файлы |
 |---|---|---|
-| `common/` | Общее для поиска и индексации | `clip_encoder.py` (единственное место, где считаются векторы), `vector_store.py` (S3 Vectors), `image_store.py` (чтение картинок из S3), `config.py` (все переменные окружения) |
-| `search/` | Lambda поиска | `app.py` (вход, склейка), `query.py` (запрос → «что» и «где»), `places.py` («где» → области-фильтры), `fallback.py` (проверка фото в Bedrock), `index.html` (страница) |
-| `indexing/` | Индексация | `indexer.py` (Lambda и локальный запуск), `worker.py` (то же из очереди SQS на ECS), `geotag.py` (где снята фотография) |
+| `common/` | Общее для поиска и индексации | `clip_encoder.py` (единственное место, где считаются векторы), `vector_query.py` (чтение S3 Vectors: `query`, `area_filter`), `vector_store.py` (запись и управление индексом), `image_store.py` (чтение картинок из S3, `LoadedImage`), `area.py` (`Area`: область поиска), `config.py` (только значения переменных окружения), `runtime.py` (`setup_logging`, `require`), `bedrock.py` (единственная дверь к Bedrock), `model_json.py` (JSON из ответа модели), `aws.py` и `credentials.py` (клиенты boto3 и повтор при сбое учётных данных) |
+| `search/` | Lambda поиска | `app.py` (HTTP: вход, ответ, ссылки), `service.py` (политика поиска: место, порог, Bedrock), `query.py` (запрос → «что» и «где»), `places.py` («где» → объекты `Area`; страны с заморскими территориями — `country_groups.json`), `fallback.py` (проверка фото в Bedrock), `index.html` (страница) |
+| `indexing/` | Индексация | `indexer.py` (Lambda и локальный запуск, оркестрация), `events.py` (разбор уведомлений SQS/S3), `records.py` (запись для индекса), `worker.py` (то же из очереди SQS на ECS), `geotag.py` (где снята фотография: список `SOURCES`) |
 | `demo/` | Демо-стенд на ECS | `server.py` (HTTP-обёртка над `app.lambda_handler`), `gateway.py` (Lambda: поднимает и удаляет стенд) |
 | `geo/` | Таблица мест для фото из датасета | `enrich_index.py` (строит), `dataset_places.json` (результат), `wikidata.json` (кэш) |
 | `gld/` | Общее для скриптов `eval/`, `geo/`, `train/`, `infra/smoke/` | `dataset.py` (разметка GLDv2, ключи фото), `stacks.py` (образ и стеки SageMaker) |
@@ -33,16 +33,16 @@
 
 ```
 браузер → Function URL → search/app.py: lambda_handler
-  1. parse_query                 проверка текста (не пустой, до 200 символов)
-  2. query.locate                Bedrock делит запрос на «что» и «где»
+  1. app.parse_query             проверка текста (не пустой, до 200 символов)
+  2. service.search → query.locate  Bedrock делит запрос на «что» и «где»
                                  ("castle in Japan" → "castle" + "Japan"); без Bedrock — правила
   3. places.areas                «где» → список областей от точной к грубой:
                                  геокодер (Location Service) → ответ модели → без области
-  4. vector_store.query          для первой области, где есть фото: ближайшие к вектору «что»
+  4. vector_query.query          (service.search_in_areas) для первой области, где есть фото: ближайшие к вектору «что»
                                  (фильтр по полям country/region/locality/lat/lon)
-  5. порог CONFIDENCE_MIN        каждое фото должно набрать similarity ≥ 0.27
-  6. fallback.verify             если не прошло ни одно — Bedrock смотрит все фото и выбирает
-  7. presign                     ссылки на S3 на 15 минут → JSON-ответ
+  5. service.apply_threshold     порог CONFIDENCE_MIN: каждое фото должно набрать similarity ≥ 0.27
+  6. service.verify_with_bedrock если не прошло ни одно — Bedrock смотрит все фото и выбирает
+  7. app.presign                 ссылки на S3 на 15 минут, координаты до 3 знаков → JSON-ответ
 ```
 
 Если место названо, но фото там нет — ответ пустой (поиск «по всему миру» не запускается). Если места в запросе нет — один запрос по всему индексу.
@@ -52,7 +52,7 @@
 ```
 S3 (ObjectCreated) → SQS → indexing/worker.py (ECS)  или  Lambda clip-indexer
                            └→ indexer.sqs_handler → index_keys
-  image_store.load_images   читает файл, EXIF GPS кладёт в image.info
+  image_store.load_images   читает файл, EXIF GPS кладёт в LoadedImage.gps
   clip_encoder.embed_images вектор 512 чисел
   geotag.locate_photo       место, первый успешный источник:
                               1. GPS из EXIF → reverse geocode
@@ -75,9 +75,9 @@ S3 (ObjectCreated) → SQS → indexing/worker.py (ECS)  или  Lambda clip-ind
 | включить/выключить Bedrock | `FALLBACK_MODEL_ID` (пусто = выключено) |
 | добавить источник места фото | `indexing/geotag.py`, функция `locate_photo` |
 | поменять разбор «что/где» | `search/query.py`: `_SPLIT`, `split_query`, `_by_rules` |
-| добавить переменную окружения | `common/config.py`; обязательные — через `config.require(...)` в точке входа |
-| поменять, как «где» превращается в фильтр | `search/places.py`: `areas`, `GROUPS`, `parse_places` |
-| изменить запись в индекс | `indexing/indexer.py`: `to_record`, `build_records` |
+| добавить переменную окружения | `common/config.py`; обязательные — через `runtime.require(...)` в точке входа |
+| поменять, как «где» превращается в фильтр | `search/places.py`: `areas`, `parse_places`; в какой фильтр превращается область — `common/vector_query.py: area_filter`; страны с территориями — `search/country_groups.json` |
+| изменить запись в индекс | `indexing/records.py`: `to_record`, `build_records` |
 
 ## Все переменные окружения
 
@@ -95,12 +95,12 @@ python -I -m unittest discover -s tests -v     # ~130 тестов, 1 секун
 
 ## Порядок чтения кода (≈60 мин)
 
-1. `common/config.py` — какие бывают настройки.
+1. `common/config.py` — какие бывают настройки; `common/area.py` — что такое область.
 2. `common/clip_encoder.py`, `common/vector_store.py` — два кирпича.
-3. `search/app.py` — `search()` целиком; это сердце поиска.
+3. `search/service.py` — `search()` целиком; это сердце поиска (`app.py` — только HTTP).
 4. `search/query.py` — `split_query` → `locate`; затем `search/places.py` — `areas`.
 5. `search/fallback.py` — короткий.
-6. `indexing/indexer.py` — `index_keys`, `build_records`, `to_record`.
+6. `indexing/indexer.py` — `index_keys`; `indexing/records.py` — `build_records`, `to_record`.
 7. `indexing/geotag.py` — `locate_photo`.
 8. `tests/test_search.py` — как всё это проверяется.
 
