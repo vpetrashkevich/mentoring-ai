@@ -6,7 +6,7 @@ and cached per service and settings, so a module and its neighbours share one cl
 The credentials are read when the session is made. If a call fails because of them (none found, token expired,
 signature rejected), the Aws object is initialised again once: the .env file is read again over the environment, a new
 boto3 session finds the credentials again, every client is made again, and the call is repeated. Any other error is
-raised as it is. Limit: a paginator or a waiter taken from a client keeps the old client, only direct calls are retried.
+raised as it is. Take no paginator or waiter from a client: it would keep the old client, so list page by page.
 The demo gateway is the exception: it is a single-file Lambda and uses boto3 directly.
 """
 

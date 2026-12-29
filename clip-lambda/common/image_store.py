@@ -34,12 +34,16 @@ def load_images(bucket: str, keys) -> tuple[list[str], list[Image.Image]]:
     return loaded_keys, images
 
 def list_image_keys(bucket: str, prefix: str = "") -> Iterator[str]:
-    """Iterate over the image keys in the bucket (paginated, works past 1000 objects)."""
-    paginator = _s3.get_paginator("list_objects_v2")
-    for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
+    """Iterate over the image keys in the bucket (page by page, works past 1000 objects)."""
+    options = {}
+    while True:   # by hand, not with a paginator: a paginator would keep the client from before a credentials retry
+        page = _s3.list_objects_v2(Bucket=bucket, Prefix=prefix, **options)
         for obj in page.get("Contents", []):
             if obj["Key"].lower().endswith(IMAGE_EXTENSIONS):
                 yield obj["Key"]
+        if not page.get("IsTruncated"):
+            return
+        options = {"ContinuationToken": page["NextContinuationToken"]}
 
 
 def load_image(bucket: str, key: str) -> Image.Image:

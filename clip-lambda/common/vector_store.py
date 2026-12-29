@@ -14,10 +14,13 @@ def put_vectors(records: list[dict]) -> None:
 
 def existing_keys() -> set[str]:
     """Keys of all vectors already written to the index."""
-    keys = set()
-    for page in _client.get_paginator("list_vectors").paginate(**_index):
+    keys, options = set(), {}
+    while True:   # by hand, not with a paginator: a paginator would keep the client from before a credentials retry
+        page = _client.list_vectors(**_index, **options)
         keys.update(vector["key"] for vector in page.get("vectors", []))
-    return keys
+        if not page.get("nextToken"):
+            return keys
+        options = {"nextToken": page["nextToken"]}
 
 
 def query(vector: list[float], top_k: int = 5, metadata_filter: dict | None = None) -> list[dict]:
