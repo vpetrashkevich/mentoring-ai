@@ -35,12 +35,6 @@ class BedrockObject(unittest.TestCase):
     def test_one_object_for_the_whole_process(self):
         self.assertIs(bedrock.Bedrock(), bedrock.Bedrock())
 
-    def test_client_is_made_at_first_use_only(self):
-        self.assertEqual(self.clients, [])
-        bedrock.Bedrock().converse_sync([{"text": "hi"}], max_tokens=10)
-        bedrock.Bedrock().converse_sync([{"text": "hi"}], max_tokens=10)
-        self.assertEqual(len(self.clients), 1)
-
     def test_async_call_and_request_shape(self):
         text = asyncio.run(bedrock.Bedrock().converse([{"text": "hi"}], max_tokens=10, temperature=0))
         self.assertEqual(text, "ok")
@@ -65,7 +59,8 @@ class BedrockObject(unittest.TestCase):
             self.assertEqual(bedrock.Bedrock().ask_text("hi", model_id="other-model"), "ok")
         self.assertEqual(self.clients[0].converse.call_args.kwargs["modelId"], "other-model")
 
-    def test_calls_in_parallel_share_the_object_and_the_client(self):
+    def test_client_is_made_at_first_use_and_shared_by_parallel_calls(self):
+        self.assertEqual(self.clients, [])
         async def many():
             return await asyncio.gather(*(bedrock.Bedrock().converse([{"text": str(i)}], max_tokens=10) for i in range(5)))
         self.assertEqual(asyncio.run(many()), ["ok"] * 5)

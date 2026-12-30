@@ -5,12 +5,12 @@ import unittest
 from unittest import mock
 
 import support  # noqa: F401  (must come first: environment, network block)
-from test_places import Base, item, with_geocoder, with_model
+from test_places import PlacesCase, item, with_geocoder, with_model
 
 from search import query
 
 
-class QueryBase(Base):
+class QueryCase(PlacesCase):
     def setUp(self):
         super().setUp()
         query._ask_split.cache_clear()
@@ -55,7 +55,7 @@ class ParseSplit(unittest.TestCase):
                 query.parse_split(text, "a castle in Japan")
 
 
-class Locate(QueryBase):
+class Locate(QueryCase):
     def test_no_place(self):
         with with_model(split("an old castle", None)):
             self.assertIsNone(query.locate("a photo of an old castle"))

@@ -1,3 +1,5 @@
+"""The demo gateway (demo/gateway.py): the waker (token, stack creation, proxy) and the reaper (idle and old stacks). No AWS calls."""
+
 import unittest
 from datetime import UTC, datetime, timedelta
 from unittest import mock
@@ -33,7 +35,7 @@ def request(token=None, method="GET"):
             "queryStringParameters": {"token": token} if token else None}
 
 
-class WakerTest(unittest.TestCase):
+class Waker(unittest.TestCase):
     def test_no_token_creates_nothing(self):
         cfn = cfn_with(None)
         self.assertEqual(gateway.wake(request(), cfn)["statusCode"], 403)
@@ -76,7 +78,7 @@ class WakerTest(unittest.TestCase):
             self.assertEqual(gateway.wake(request("secret"), cfn_with(stack()))["statusCode"], 503)
 
 
-class ReaperTest(unittest.TestCase):
+class Reaper(unittest.TestCase):
     def reap(self, found, requests=0):
         cw = mock.Mock()
         cw.get_metric_statistics.return_value = {"Datapoints": [{"Sum": requests}]}

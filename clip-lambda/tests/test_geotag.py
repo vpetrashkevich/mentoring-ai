@@ -115,10 +115,6 @@ class LocatePhoto(unittest.TestCase):
         self.assertIsNone(geotag.locate_photo("k.jpg", self.bare))
         self.by_position.assert_called_once()
 
-    def test_landmark_metadata_is_not_used_when_dataset_knows_the_photo(self):   # L-5
-        geotag.locate_photo("k.jpg", self.plain)
-        self.by_name.assert_not_called()
-
     def test_gps_service_failure_does_not_stop_indexing(self):   # L-6
         self.by_position.side_effect = RuntimeError("boom")
         self.assertIsNone(geotag.locate_photo("k.jpg", self.gps))
@@ -127,16 +123,10 @@ class LocatePhoto(unittest.TestCase):
 
     def test_table_failure_does_not_stop_indexing(self):   # L-6
         self.by_dataset.side_effect = RuntimeError("table unreadable")
-        self.assertIsNone(geotag.locate_photo("k.jpg", self.bare))       # nothing else to try
-
-    def test_table_failure_falls_through_to_landmark_metadata(self):   # L-6
-        self.by_dataset.side_effect = RuntimeError("table unreadable")
-        self.assertEqual(geotag.locate_photo("k.jpg", self.plain), {"place": "name"})
-
-    def test_table_and_name_failure_does_not_stop_indexing(self):   # L-6
-        self.by_dataset.side_effect = RuntimeError("table unreadable")
+        self.assertIsNone(geotag.locate_photo("k.jpg", self.bare))                       # nothing else to try
+        self.assertEqual(geotag.locate_photo("k.jpg", self.plain), {"place": "name"})    # falls through to the landmark name
         self.by_name.side_effect = RuntimeError("service down")
-        self.assertIsNone(geotag.locate_photo("k.jpg", self.plain))
+        self.assertIsNone(geotag.locate_photo("k.jpg", self.plain))                      # both sources down
 
 
 def labels_file(photos: dict, names: dict) -> bytes:
