@@ -16,3 +16,9 @@ dmtools.env
 
 # ECS demo token (never commit)
 clip-lambda/infra/.demo-token
+
+# DMTools credentials (never commit)
+dmtools.env
+dmtools-local.env
+**/dmtools.env
+**/dmtools-local.env
