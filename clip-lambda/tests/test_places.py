@@ -23,7 +23,7 @@ def with_model(text=None, error=None):
     return mock.patch.object(places.Bedrock, "ask_text", return_value=text, side_effect=error)
 
 
-class Base(unittest.TestCase):
+class PlacesCase(unittest.TestCase):
     def setUp(self):
         places._geocode.cache_clear()
         places._ask_model.cache_clear()
@@ -44,7 +44,7 @@ class IsUsable(unittest.TestCase):
         self.assertFalse(places.is_usable("Country", 0.8, "Japan"))       # weak match
 
 
-class GeocoderAreas(Base):
+class GeocoderAreas(PlacesCase):
     def test_country_filters_by_code_without_a_box(self):
         with with_geocoder(item("Country", "Cambodia", "KH")):
             [area] = list(places.areas("Cambodia"))
@@ -92,7 +92,7 @@ class GeocoderAreas(Base):
             self.assertEqual(list(places.areas("winter")), [])
 
 
-class ModelAreas(Base):
+class ModelAreas(PlacesCase):
     ALPS = json.dumps({"places": [{"countries": ["FR", "CH", "IT", "AT", "DE", "SI", "LI"], "box": [5.9, 43.5, 16.5, 48.0]}]})
 
     def test_non_administrative_name_goes_to_the_model(self):

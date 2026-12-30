@@ -12,7 +12,7 @@ Run `dmtools` from the repository root so it reads `dmtools.env` (git-ignored; h
 1. Read the PR: `dmtools github_get_pr workspace=vpetrashkevich repository=mentoring-ai pullRequestId=<N>`.
 2. Read the changes: `dmtools github_get_pr_diff_text workspace=vpetrashkevich repository=mentoring-ai pullRequestID=<N>` (note the spelling `pullRequestID` for the diff tools). For big diffs, list files first with `github_get_pr_files owner=vpetrashkevich repo=mentoring-ai number=<N>`.
 3. Read the existing discussion: `github_get_pr_comments` so the review does not repeat what is said.
-4. Check out the branch only if the diff is not enough, and run the tests: `python -I -m unittest discover -s tests` in `clip-lambda/` (expected: all tests pass, 163 at the time of writing; any failure is a finding).
+4. Check out the branch only if the diff is not enough, and run the tests: `python -I -m unittest discover -s tests` in `clip-lambda/` (expected: all tests pass, 159 at the time of writing; any failure is a finding).
 5. Write findings in the chat first. Post to GitHub only when the user says so: one `github_add_pr_comment` with a summary, and `github_add_inline_comment` (path, line, text) for line-specific points. Use `github_create_review` with event `COMMENT` only, never `APPROVE` or `REQUEST_CHANGES`.
 
 ## Windows quirk: arguments with spaces (found while posting a review)

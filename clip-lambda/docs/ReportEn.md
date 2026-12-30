@@ -674,7 +674,7 @@ Ordered by value per effort; anything billed is marked with its price.
 7. **Lambda `clip-indexer`:** either delete it or bring it to parity with the worker (memory above 1.5 GB, `FALLBACK_MODEL_ID`, the `ClipBedrockInvoke` policy); the trigger is off for now.
 8. **Bedrock limits.** During indexing Nova Lite hits its request rate limit; raise the quota or limit the number of simultaneous calls.
 9. **The public search URL has no rate limit (S-6):** a concurrency limit on the Lambda and/or WAF; there is no protection now.
-10. **dm.ai, part B.** Credentials, skills, review, test loop, GitHub Actions; the six findings on PR #4 are not fixed and not posted.
+10. **dm.ai, part B.** The skills and the review loop are done and merged (PR #6, section 5.7). Not done: an AI provider for dm.ai (credentials) and the GitHub Actions review workflow.
 11. **Cost Explorer.** Compare the real cost of Location Service, Bedrock and the ECS demo with the estimates of this report.
 12. **Repository.** The branch `feat/query-split-where-what` is not pushed; the two Dockerfiles nearly match (R5); two copies of the report are kept (R6); the experiments `geo/offline_check.py` and `eval/per_photo_floor.py` (R9); side effects at import (M4).
 13. **The smoke test of `deploy-lambda.ps1`** fails on the cold start of a new image: add a retry of the request.

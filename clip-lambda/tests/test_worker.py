@@ -1,3 +1,5 @@
+"""The ECS queue worker (indexing/worker.py): SQS messages to Lambda events, what is deleted. No AWS calls."""
+
 import unittest
 from unittest import mock
 
@@ -10,7 +12,7 @@ def message(n: int) -> dict:
     return {"MessageId": f"m{n}", "ReceiptHandle": f"r{n}", "Body": f"body{n}"}
 
 
-class WorkerTest(unittest.TestCase):
+class Worker(unittest.TestCase):
     def test_to_event_record_uses_lambda_field_names(self):
         record = worker.to_event_record(message(1))
         self.assertEqual((record["messageId"], record["body"]), ("m1", "body1"))

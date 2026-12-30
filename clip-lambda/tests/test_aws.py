@@ -13,7 +13,7 @@ def client_error(code):
     return ClientError({"Error": {"Code": code, "Message": "x"}}, "Op")
 
 
-class Base(unittest.TestCase):
+class AwsCase(unittest.TestCase):
     def setUp(self):
         aws.Aws._instance = None
         self.addCleanup(setattr, aws.Aws, "_instance", None)
@@ -42,7 +42,7 @@ class Base(unittest.TestCase):
         return client
 
 
-class Clients(Base):
+class Clients(AwsCase):
     def test_nothing_is_made_until_the_first_call(self):
         aws.client("s3")
         self.assertEqual(self.created, [])
@@ -69,7 +69,7 @@ class Clients(Base):
         self.assertEqual(box.name, "s3")
 
 
-class CredentialFailures(Base):
+class CredentialFailures(AwsCase):
     def test_expired_token_initialises_again_once_and_repeats_the_call(self):
         box = aws.client("s3")
         box.get()
