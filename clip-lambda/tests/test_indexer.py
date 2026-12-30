@@ -3,14 +3,19 @@
 import io
 import json
 import unittest
+from typing import ClassVar
 from unittest import mock
 
 import support
-import image_store
 from botocore.exceptions import ClientError
 from PIL import Image
 
+from common import image_store
+
 indexer = support.import_indexer()
+
+from indexing import records
+
 CREATED, REMOVED = "ObjectCreated:Put", "ObjectRemoved:Delete"
 
 
@@ -119,24 +124,24 @@ class LoadImages(unittest.TestCase):
 
 
 class Records(unittest.TestCase):
-    PLACE = {"lat": 1.0, "lon": 2.0, "place": "Old", "country": "XX"}
+    PLACE: ClassVar[dict] = {"lat": 1.0, "lon": 2.0, "place": "Old", "country": "XX"}
 
     def build(self, located, stored, keys=("1/a.jpg",)):
-        with mock.patch.object(indexer.geotag, "locate_photo", side_effect=located), \
+        with mock.patch.object(records.geotag, "locate_photo", side_effect=located), \
                 mock.patch.object(indexer.vector_store, "get_geo", return_value=stored) as get_geo:
-            records = indexer.build_records(list(keys), [object()] * len(keys), [[0.5] * 512] * len(keys))
-        return records, get_geo
+            built = records.build_records(list(keys), [object()] * len(keys), [[0.5] * 512] * len(keys))
+        return built, get_geo
 
     def test_record_shape(self):   # IX-1
-        record = indexer.to_record("1/a.jpg", [0.5] * 512)
+        record = records.to_record("1/a.jpg", [0.5] * 512)
         self.assertEqual(record["key"], "1/a.jpg")
         self.assertEqual(len(record["data"]["float32"]), 512)
         self.assertEqual(set(record["metadata"]), {"folder", "model", "indexed_at"})
         self.assertEqual(record["metadata"]["folder"], "1")
-        self.assertEqual(indexer.to_record("top.jpg", [0.0])["metadata"]["folder"], "")
+        self.assertEqual(records.to_record("top.jpg", [0.0])["metadata"]["folder"], "")
 
     def test_place_goes_into_metadata(self):
-        self.assertEqual(indexer.to_record("1/a.jpg", [0.0], self.PLACE)["metadata"]["place"], "Old")
+        self.assertEqual(records.to_record("1/a.jpg", [0.0], self.PLACE)["metadata"]["place"], "Old")
 
     def test_stored_place_is_kept_when_nothing_new_is_found(self):   # L-11
         records, get_geo = self.build([None], {"1/a.jpg": self.PLACE})
@@ -168,11 +173,11 @@ class FakeStore:
     def install(self, test):
         for target, name, fn in (
                 (indexer.image_store, "list_image_keys", lambda bucket, prefix: iter(self.keys)),
-                (indexer.image_store, "load_images", lambda bucket, keys: (list(keys), [object()] * len(keys))),
+                (indexer.image_store, "load_images", lambda bucket, keys: (list(keys), [support.loaded_image()] * len(keys))),
                 (indexer.vector_store, "existing_keys", lambda: set(self.vectors)),
                 (indexer.vector_store, "put_vectors", self.put),
                 (indexer.vector_store, "get_geo", lambda keys: {k: self.places[k] for k in keys if k in self.places}),
-                (indexer.geotag, "locate_photo", lambda key, image: None)):
+                (records.geotag, "locate_photo", lambda key, image: None)):
             patcher = mock.patch.object(target, name, side_effect=fn)
             patcher.start()
             test.addCleanup(patcher.stop)
@@ -220,7 +225,7 @@ class IndexPrefix(unittest.TestCase):
 
     def test_invalid_images_are_counted_and_not_retried_forever(self):
         with mock.patch.object(indexer.image_store, "load_images",
-                               side_effect=lambda bucket, keys: (list(keys)[:-1], [object()] * (len(keys) - 1))):
+                               side_effect=lambda bucket, keys: (list(keys)[:-1], [support.loaded_image()] * (len(keys) - 1))):
             result = self.run_prefix()
         self.assertEqual(result["indexed"] + result["invalid"], 150)
         self.assertEqual(result["remaining"], 0)

@@ -2,7 +2,6 @@
 .venv
 .env
 clip-lambda/events
-clip-lambda/.env
 clip-lambda/trust-policy.json
 clip-lambda/aws-iam
 clip-lambda/test-event.json
@@ -13,6 +12,7 @@ clip-lambda/eval/labeling.html
 clip-lambda/train/captions.jsonl
 clip-lambda/graphify-out/
 __pycache__/
+dmtools.env
 
 # ECS demo token (never commit)
 clip-lambda/infra/.demo-token

@@ -18,7 +18,6 @@ Wikimedia is asked politely: 50 titles per call, answers cached in geo/wikidata.
 
 import argparse
 import json
-import os
 import sys
 import tempfile
 import time
@@ -29,19 +28,18 @@ from concurrent.futures import ThreadPoolExecutor
 from itertools import batched
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 ROOT = Path(__file__).resolve().parent.parent
-for line in (ROOT / ".env").read_text(encoding="utf-8").splitlines():
-    if "=" in line and not line.startswith("#"):
-        name, value = line.split("=", 1)
-        os.environ.setdefault(name.strip(), value.strip())
+load_dotenv(ROOT / ".env")   # does not override variables that are already set
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "eval"))
 sys.stdout.reconfigure(encoding="utf-8")
 
-import boto3  # noqa: E402
-import build_queries as gld  # noqa: E402  (list_keys, rows, landmark_name)
-import geotag  # noqa: E402  (these need the environment loaded above)
-import vector_store  # noqa: E402
+import boto3
+
+from common import config, runtime, vector_store
+from gld import dataset
+from indexing import geotag
 
 TABLE = ROOT / "geo" / "dataset_places.json"
 WIKIDATA_CACHE = ROOT / "geo" / "wikidata.json"
@@ -132,7 +130,7 @@ def place_of(name: str, position: tuple[float, float] | None) -> dict | None:
     if position:
         try:
             admin = geotag.by_position(*position)
-        except Exception:   # country, region and city are a nicety, the coordinates are what matters
+        except Exception:   # noqa: BLE001  country, region and city are a nicety, the coordinates are what matters
             admin = {}
         return {"lat": position[0], "lon": position[1], "place": name[:80], "country": admin.get("country", ""),
                 **{k: admin[k] for k in ("region", "locality") if k in admin}, "source": "wikidata"}
@@ -141,14 +139,14 @@ def place_of(name: str, position: tuple[float, float] | None) -> dict | None:
 
 
 def build_table(meta_dir: Path, bucket: str, limit: int) -> dict:
-    key_of = {Path(k).stem: k for k in gld.list_keys(bucket)}
-    landmark_of = {r["id"]: r["landmark_id"] for r in gld.rows(meta_dir / "train.csv") if r["id"] in key_of}
-    category = {r["landmark_id"]: r["category"] for r in gld.rows(meta_dir / "train_label_to_category.csv")}
+    key_of = {Path(k).stem: k for k in dataset.list_keys(bucket)}
+    landmark_of = {r["id"]: r["landmark_id"] for r in dataset.rows(meta_dir / "train.csv") if r["id"] in key_of}
+    category = {r["landmark_id"]: r["category"] for r in dataset.rows(meta_dir / "train_label_to_category.csv")}
     landmarks = sorted({lm for lm in landmark_of.values() if lm in category})
     if limit:
         landmarks = landmarks[:limit]
     titles = {lm: commons_title(category[lm]) for lm in landmarks}
-    names = {lm: gld.landmark_name(category[lm]) for lm in landmarks}
+    names = {lm: dataset.landmark_name(category[lm]) for lm in landmarks}
     wiki = wikidata_coordinates(list(titles.values()))
     with ThreadPoolExecutor(5) as pool:
         places = list(pool.map(lambda lm: place_of(names[lm], wiki[titles[lm]]), landmarks))
@@ -163,7 +161,7 @@ def write_index(table: dict) -> int:
         landmark = table["photos"].get(Path(row["key"]).stem)
         if landmark and table["landmarks"].get(landmark):
             place_of_key[row["key"]] = {k: v for k, v in table["landmarks"][landmark].items()
-                                        if k in ("lat", "lon", "place", "country", "region", "locality") and v != ""}
+                                        if k in config.PLACE_FIELDS and v != ""}
     written = 0
     for chunk in batched(place_of_key, 100):
         records = vector_store.get_records(list(chunk))
@@ -183,7 +181,7 @@ def add_regions(table: dict) -> int:
     def fill(place: dict) -> bool:
         try:
             admin = geotag.by_position(place["lat"], place["lon"])
-        except Exception as error:
+        except Exception as error:   # noqa: BLE001  one failed place must not stop the run
             print("  failed:", place["place"][:40].encode("ascii", "replace").decode(), error)
             return False
         place.update({k: admin[k] for k in ("region", "locality") if k in admin})
@@ -211,6 +209,12 @@ if __name__ == "__main__":
                         help="keep the built table, add region and city to every landmark (ReverseGeocode), upload, update the index")
     args = parser.parse_args()
 
+    needed = ["BUCKET_NAME"] + ([] if args.skip_index or args.limit else ["VECTOR_BUCKET", "VECTOR_INDEX"])
+    try:
+        runtime.require(*needed)   # in .env or in the environment
+    except RuntimeError as exc:
+        sys.exit(f"{exc}. Put them in {ROOT / '.env'} or export them.")
+
     if args.regions:
         table = json.loads(TABLE.read_text(encoding="utf-8"))
         print(f"landmarks completed with region / city: {add_regions(table)}")
@@ -219,7 +223,7 @@ if __name__ == "__main__":
         if not args.skip_index:
             print(f"photos updated in the index: {write_index(table)}")
         sys.exit()
-    table = build_table(args.meta_dir, os.environ["BUCKET_NAME"], args.limit)
+    table = build_table(args.meta_dir, config.BUCKET_NAME, args.limit)
     sources = [p["source"] for p in table["landmarks"].values() if p]
     print(f"{len(table['photos'])} photos, {len(table['landmarks'])} landmarks: "
           f"{sources.count('wikidata')} from Wikidata, {sources.count('geocoder')} from the geocoder, "

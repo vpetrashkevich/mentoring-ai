@@ -15,10 +15,9 @@ import json
 import time
 from pathlib import Path
 
-import clip_encoder
-import config
-import fallback
-import vector_store
+from common import clip_encoder, config, runtime, vector_query
+from search import fallback
+from search.service import load_jpeg
 
 POOL = 10   # same pool size as the labeling page
 
@@ -29,16 +28,16 @@ def main() -> None:
     parser.add_argument("--queries", type=Path, default=here / "queries.json")
     parser.add_argument("--out", type=Path, default=here / "results.json")
     args = parser.parse_args()
-    config.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX", "FALLBACK_MODEL_ID")
+    runtime.require("BUCKET_NAME", "VECTOR_BUCKET", "VECTOR_INDEX", "FALLBACK_MODEL_ID")
 
     rows = []
     for q in json.loads(args.queries.read_text(encoding="utf-8")):
-        top = vector_store.query(clip_encoder.embed_text(q["query"]), POOL)
+        top = vector_query.query(clip_encoder.embed_text(q["query"]), POOL)
         judge = {}
         started = time.perf_counter()
         try:
-            judge["keep"] = fallback.verify(q["query"], top[: config.FALLBACK_CANDIDATES])
-        except Exception as exc:   # a failed call is a result too: the app would then return the index results
+            judge["keep"] = fallback.verify(q["query"], top[: config.FALLBACK_CANDIDATES], load_jpeg)
+        except Exception as exc:   # noqa: BLE001  a failed call is a result too: the app would then return the index results
             judge["error"] = repr(exc)[:200]
         judge["seconds"] = round(time.perf_counter() - started, 2)
         rows.append({"id": q["id"], "query": q["query"], "top": top, "judge": judge})

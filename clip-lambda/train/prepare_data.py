@@ -1,7 +1,7 @@
 """Build captions.jsonl (photo key, landmark name, landmark id) from the GLDv2 labels and upload it to the ML data bucket.
 
 Every photo of the image bucket gets the name of its landmark as the caption. Text only: no photos are copied.
-Usage:  python train/prepare_data.py --meta-dir <folder with train.csv and train_label_to_category.csv>   (BUCKET_NAME in the environment)
+Usage:  python -m train.prepare_data --meta-dir <folder with train.csv and train_label_to_category.csv>   (BUCKET_NAME in the environment)
 """
 
 import argparse
@@ -14,8 +14,7 @@ from pathlib import Path
 import boto3
 from botocore.config import Config
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
-import build_queries as gld   # list_keys, rows, landmark_name
+from gld import dataset
 
 REGION = "eu-north-1"
 UPLOAD_KEY = "clip-finetune/data/captions.jsonl"
@@ -30,12 +29,12 @@ def main() -> None:
     if not args.bucket:
         sys.exit("Set BUCKET_NAME or pass --bucket")
 
-    key_of = {Path(k).stem: k for k in gld.list_keys(args.bucket)}
-    landmark_of = {row["id"]: row["landmark_id"] for row in gld.rows(args.meta_dir / "train.csv") if row["id"] in key_of}
-    category = {r["landmark_id"]: r["category"] for r in gld.rows(args.meta_dir / "train_label_to_category.csv")}
+    key_of = {Path(k).stem: k for k in dataset.list_keys(args.bucket)}
+    landmark_of = {row["id"]: row["landmark_id"] for row in dataset.rows(args.meta_dir / "train.csv") if row["id"] in key_of}
+    category = {r["landmark_id"]: r["category"] for r in dataset.rows(args.meta_dir / "train_label_to_category.csv")}
     lines = []
     for image_id, landmark in sorted(landmark_of.items()):
-        caption = gld.landmark_name(category[landmark]) if landmark in category else ""
+        caption = dataset.landmark_name(category[landmark]) if landmark in category else ""
         if caption:
             lines.append(json.dumps({"key": key_of[image_id], "caption": caption, "landmark_id": landmark}, ensure_ascii=False))
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -12,21 +12,16 @@ Usage:  python eval/build_queries.py --meta-dir <folder with the csv files>   (B
 """
 
 import argparse
-import csv
 import json
 import os
 import random
 import sys
 import tempfile
-import urllib.parse
 from collections import Counter, defaultdict
 from pathlib import Path
 
-import boto3
-from botocore.config import Config
-
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import config  # noqa: E402  (only for IMAGE_EXTENSIONS)
+from gld.dataset import landmark_name, list_keys, rows
 
 TYPE_QUERIES, NATURAL_QUERIES, NAME_QUERIES = 25, 5, 15   # NATURAL_QUERIES are part of TYPE_QUERIES
 GENERIC_TYPES = {"building"}                              # too vague and overlaps with every building type
@@ -35,23 +30,6 @@ TRAPS = [
     "a purple elephant riding a bicycle on mars", "asdf qwer zxcv", "a red sports car",
     "people playing football", "a snowy mountain village", "an ancient temple in a jungle",
 ]
-
-
-def rows(path: Path):
-    with open(path, encoding="utf-8", newline="") as f:
-        yield from csv.DictReader(f)
-
-
-def list_keys(bucket: str) -> list[str]:
-    s3 = boto3.client("s3", config=Config(retries={"mode": "standard", "max_attempts": 10}))
-    keys = []
-    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket):
-        keys += [o["Key"] for o in page.get("Contents", []) if o["Key"].lower().endswith(config.IMAGE_EXTENSIONS)]
-    return sorted(keys)
-
-
-def landmark_name(category_url: str) -> str:
-    return urllib.parse.unquote(category_url.rsplit("Category:", 1)[-1]).replace("_", " ").strip()
 
 
 def with_article(word: str) -> str:

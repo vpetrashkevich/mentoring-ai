@@ -1,0 +1,150 @@
+"""Place names in a search query, resolved with Amazon Location Service (and Bedrock when that is not enough).
+
+"castle in Japan" -> what to look for ("castle") and the areas in which to look, tried from the most exact:
+1. a country: photos whose stored country code is that country (with its overseas territories, see GROUPS);
+2. a region or a city: stored region / locality names, then the country plus the box of the place;
+3. a model's answer (Bedrock, text only) for names the geocoder cannot place: "Alps", "Disneyland", "Scandinavia".
+The first area that holds at least one photo wins (see app.search); none -> a plain search.
+Photos carry lat, lon, country, region, locality, place (see geotag.py and geo/enrich_index.py).
+"""
+
+import json
+import logging
+import re
+from collections.abc import Iterator
+from dataclasses import replace
+from functools import lru_cache
+from pathlib import Path
+
+from common import aws, config
+from common.area import Area
+from common.bedrock import Bedrock
+from common.model_json import json_object
+
+logger = logging.getLogger(__name__)
+
+_client = aws.client("geo-places", config.PLACES_REGION, read_timeout=5, max_attempts=3)
+_ANY_CASE = {"Country", "Region"}             # "japan" and "bavaria" are safe to accept in lowercase
+_IF_CAPITALIZED = {"Locality", "SubRegion"}   # "winter" is also a town in Wisconsin: trust only "Winter"
+
+# A country and its overseas territories, which the geocoder reports as separate countries.
+GROUPS = json.loads((Path(__file__).parent / "country_groups.json").read_text(encoding="utf-8"))
+_CODE = re.compile(r"^[A-Z]{2}$")
+_ASK = ('A user searches photos for the location "{where}". Name the places this phrase can mean, at most 6. '
+        'For each give the ISO 3166-1 alpha-2 codes of the countries it covers and an approximate bounding box '
+        '[west, south, east, north] in degrees, or null for a whole country. A name shared by several places '
+        '(a theme park with branches) gives one entry per place; an area across countries (a mountain range) '
+        'gives one entry with all its countries. If it is not a real place, return an empty list. '
+        'Answer with JSON only: {{"places": [{{"countries": ["FR"], "box": [-1.0, 40.0, 2.0, 43.0]}}]}}')
+
+def is_usable(place_type: str, score: float, where: str) -> bool:
+    """Accept only a confident match of a kind of place that cannot be an ordinary word by accident."""
+    if score < 0.95:
+        return False
+    if place_type in _ANY_CASE:
+        return True
+    return place_type in _IF_CAPITALIZED and _capitalized(where)
+
+
+def _capitalized(where: str) -> bool:
+    return re.sub(r"^the\s+", "", where, flags=re.IGNORECASE)[:1].isupper()
+
+
+def _any_of(title: str, approximate: bool, leaves: list[Area]) -> Area:
+    """One area that is any of the leaves (an area of its own when there is only one)."""
+    if len(leaves) == 1:
+        return replace(leaves[0], title=title, approximate=approximate)
+    return Area(title, approximate, alternatives=tuple(leaves))
+
+
+@lru_cache(maxsize=256)   # a failed call raises and is not cached
+def _geocode(where: str) -> tuple[dict, ...]:
+    """Confident answers of the same kind as the best one (Springfield: several towns), as plain dicts."""
+    items = _client.geocode(QueryText=where, MaxResults=3, IntendedUse="SingleUse", Language="en")["ResultItems"]
+    if not items:
+        return ()
+    kind = items[0]["PlaceType"]
+    found = []
+    for item in items:
+        score = item.get("MatchScores", {}).get("Overall", 0)
+        if item["PlaceType"] != kind or not is_usable(kind, score, where):
+            continue
+        address = item.get("Address", {})
+        found.append({"kind": kind, "title": item["Title"].split(",")[0], "box": tuple(item.get("MapView") or ()),
+                      "country": address.get("Country", {}).get("Code2", ""),
+                      "region": address.get("Region", {}).get("Name", ""), "locality": address.get("Locality", "")})
+    return tuple(found)
+
+
+def _geocoder_areas(where: str) -> Iterator[Area]:
+    found = _geocode(where)
+    if not found:
+        return
+    kind, title = found[0]["kind"], found[0]["title"]
+    if kind == "Country":
+        code = found[0]["country"]
+        if code:
+            yield Area(title, country=tuple(GROUPS.get(code, [code])), final=True)
+        return
+    field = {"Region": "region", "Locality": "locality"}.get(kind)
+    named = [Area("", country=p["country"], **{field: p[field]}) for p in found if field and p["country"] and p[field]]
+    if named:
+        yield _any_of(title, False, named)
+    # shortcut: a box crossing the 180th meridian (west > east) is skipped; a region there stays unlimited
+    boxed = [Area("", country=p["country"], box=p["box"])
+             for p in found if p["country"] and len(p["box"]) == 4 and p["box"][0] <= p["box"][2]]
+    if boxed:
+        yield _any_of(title, False, boxed)
+
+
+def parse_places(text: str) -> list[dict]:
+    """Valid entries of the model's answer: [{"countries": [codes], "box": [w, s, e, n] | None}]."""
+    valid = []
+    for entry in json_object(text).get("places", [])[:6]:
+        countries, box = entry.get("countries"), entry.get("box")
+        if not isinstance(countries, list) or not 1 <= len(countries) <= 12 \
+                or not all(isinstance(c, str) and _CODE.match(c) for c in countries):
+            continue
+        if box is not None:
+            if not (isinstance(box, list) and len(box) == 4 and all(type(v) in (int, float) for v in box)):
+                continue
+            west, south, east, north = box
+            # a box must be a real rectangle smaller than a continent, otherwise the answer is not trusted
+            if not (-180 <= west < east <= 180 and -90 <= south < north <= 90 and east - west <= 90 and north - south <= 60):
+                continue
+        valid.append({"countries": countries, "box": box})
+    return valid
+
+
+@lru_cache(maxsize=128)   # a failed call raises and is not cached
+def _ask_model(where: str) -> tuple[dict, ...]:
+    reply = Bedrock().ask_text(_ASK.format(where=where.replace('"', "'")))
+    return tuple(parse_places(reply))
+
+
+def _model_areas(where: str) -> Iterator[Area]:
+    """Only for names written with a capital letter ("the Alps", "Disneyland"): ordinary words like "winter" are not asked."""
+    if not config.FALLBACK_MODEL_ID or len(where) > 80 or not _capitalized(where):
+        return
+    leaves = [Area("", country=tuple(entry["countries"]), box=tuple(entry["box"]) if entry["box"] else None)
+              for entry in _ask_model(where)]
+    if leaves:
+        yield _any_of(where, True, leaves)
+
+
+def areas(where: str, use_model: bool = True) -> Iterator[Area]:
+    """Areas for a place name, most exact first. A Location Service or
+    Bedrock failure is logged and skipped: the search must still work without them."""
+    try:
+        for area in _geocoder_areas(where):
+            yield area
+            if area.final:
+                return   # a country with no photo is an answer: asking a model would not add photos
+    except Exception:
+        logger.exception("Place lookup failed for %r", where)
+    if not use_model:
+        return
+    try:
+        yield from _model_areas(where)
+    except Exception:
+        logger.exception("Model place lookup failed for %r", where)

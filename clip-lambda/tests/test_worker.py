@@ -2,7 +2,8 @@ import unittest
 from unittest import mock
 
 import support
-import worker
+
+from indexing import worker
 
 
 def message(n: int) -> dict:

@@ -53,7 +53,7 @@ for name, check in [("gpu", gpu), ("pip_via_nat", pip_via_nat), ("huggingface_vi
     started = time.time()
     try:
         status, detail = "OK", check()
-    except Exception as exc:
+    except Exception as exc:   # noqa: BLE001  any failure of a check is the result
         status, detail = "FAIL", repr(exc)[:300]
     print(f"SMOKE {name}: {status} {detail} ({time.time() - started:.1f}s)", flush=True)
     results.append({"check": name, "status": status, "detail": detail})

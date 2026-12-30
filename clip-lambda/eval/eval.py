@@ -102,7 +102,7 @@ def main() -> None:
               f"{m['relevant_shown']:>9.2f} {m['no_answer_correct']:>10.0%} {m['irrelevant_shown']:>9.2f}")
 
     if args.tracking_uri:
-        import mlflow   # imported here so the table works on a machine without MLflow
+        import mlflow  # imported here so the table works on a machine without MLflow
         mlflow.set_tracking_uri(args.tracking_uri)
         mlflow.set_experiment(args.experiment)
         for t, (m, per_query) in all_metrics.items():

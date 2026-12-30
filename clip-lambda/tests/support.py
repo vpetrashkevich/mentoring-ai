@@ -23,13 +23,18 @@ for name, value in {
     os.environ[name] = value
 
 
-def _no_network(*args, **kwargs):
+_real_connect = socket.socket.connect
+
+
+def _no_network(sock, address, *args, **kwargs):
+    if isinstance(address, tuple) and address[0] in ("127.0.0.1", "::1"):   # asyncio on Windows connects a local socket pair
+        return _real_connect(sock, address, *args, **kwargs)
     raise AssertionError("unit tests must not use the network")
 
 
 socket.socket.connect = _no_network
 
-from PIL import Image  # noqa: E402
+from PIL import Image
 
 ODAIBA = {1: "N", 2: (35.0, 37.0, 52.68), 3: "E", 4: (139.0, 46.0, 40.0)}   # Odaiba, Tokyo
 
@@ -50,23 +55,35 @@ def s3_object(data: bytes, metadata: dict | None = None) -> dict:
 
 def _fake_clip_encoder():
     """A stand-in for clip_encoder: the real one loads the CLIP model at import."""
-    fake = types.ModuleType("clip_encoder")
+    fake = types.ModuleType("common.clip_encoder")
     fake.warm_up_images = fake.warm_up_text = lambda: None
     fake.embed_images = lambda images: [[0.0] * 512 for _ in images]
     fake.embed_text = lambda text: [0.0] * 512
-    sys.modules.setdefault("clip_encoder", fake)
+    sys.modules.setdefault("common.clip_encoder", fake)
 
 
 def import_indexer():
     _fake_clip_encoder()
-    import indexer
+    from indexing import indexer
     return indexer
 
 
 def import_app():
     _fake_clip_encoder()
-    import app
+    from search import app
     return app
+
+
+def import_service():
+    _fake_clip_encoder()
+    from search import service
+    return service
+
+
+def loaded_image(gps: dict | None = None, s3_metadata: dict | None = None):
+    """A LoadedImage of a small red picture, as image_store.load_image returns it."""
+    from common.image_store import LoadedImage
+    return LoadedImage(Image.new("RGB", (64, 48), "red"), gps or {}, s3_metadata or {})
 
 
 def sqs_event(*bodies) -> dict:

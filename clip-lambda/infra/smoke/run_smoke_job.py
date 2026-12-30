@@ -3,7 +3,7 @@
 It proves that a job on the GPU quota (ml.g5.xlarge) can reach the GPU, the internet, S3 and the MLflow server.
 The job stops by itself after a few minutes; the run time is capped at 20 minutes. The stack outputs give all settings.
 
-Usage:  python infra/smoke/run_smoke_job.py
+Usage:  python -m infra.smoke.run_smoke_job
 """
 
 import argparse
@@ -15,13 +15,7 @@ from pathlib import Path
 import boto3
 from botocore.config import Config
 
-IMAGE = "763104351884.dkr.ecr.{region}.amazonaws.com/pytorch-training:2.6.0-gpu-py312-cu126-ubuntu22.04-sagemaker"
-STACKS = {"network": "clip-network", "storage": "clip-storage", "sagemaker": "clip-sagemaker"}
-
-
-def outputs(cloudformation, stack: str) -> dict:
-    described = cloudformation.describe_stacks(StackName=stack)["Stacks"][0]
-    return {o["OutputKey"]: o["OutputValue"] for o in described.get("Outputs", [])}
+from gld.stacks import IMAGE, STACKS, outputs
 
 
 def main() -> None:
